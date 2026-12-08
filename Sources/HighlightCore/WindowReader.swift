@@ -189,7 +189,10 @@ public enum WindowReader {
         var webURL: String?
         var visited = 0
         let started = Date()
-        let names = [kAXRoleAttribute as String, kAXValueAttribute as String, kAXChildrenAttribute as String, kAXIdentifierAttribute as String, kAXURLAttribute as String]
+        let names = [
+            kAXRoleAttribute as String, kAXValueAttribute as String, kAXChildrenAttribute as String, kAXIdentifierAttribute as String,
+            kAXURLAttribute as String,
+        ]
         // A budget, so an enormous window costs a bounded amount and is simply read in part.
         let limit = recipe.role == nil ? 3500 : 4000
         func walk(_ element: AXUIElement, _ depth: Int, inWebContent: Bool) {
@@ -251,7 +254,8 @@ public enum WindowReader {
 
     static func wordRows(range: TextSpan, text: NSString, bounds: (Int, Int) -> CGRect?) -> [CGRect] {
         guard range.start >= 0, range.end > range.start, range.end <= text.length,
-            range.end - range.start <= 1200 else { return [] }
+            range.end - range.start <= 1200
+        else { return [] }
         var rows: [CGRect] = []
         var position = range.start
         var words = 0
@@ -273,7 +277,8 @@ public enum WindowReader {
             let firstLength = min(end - position, text.rangeOfComposedCharacterSequence(at: position).length)
             let first = firstLength == end - position ? word : bounds(position, firstLength)
             guard let first, usable(first), word.height <= first.height * 1.5,
-                firstLength == end - position || word != first else { return [] }
+                firstLength == end - position || word != first
+            else { return [] }
             if let last = rows.last, abs(last.midY - word.midY) < max(last.height, word.height) * 0.5 {
                 if crossedHardBreak { return [] }
                 rows[rows.count - 1] = last.union(word)
@@ -301,7 +306,8 @@ public enum WindowReader {
         }
         guard contentEnd > from else { return false }
         return text.rangeOfCharacter(
-            from: .newlines, options: [], range: NSRange(location: from, length: contentEnd - from)).location != NSNotFound
+            from: .newlines, options: [], range: NSRange(location: from, length: contentEnd - from)
+        ).location != NSNotFound
     }
 
     /// Nil means the whole range could not be placed, including when it exceeds the line budget.
@@ -315,14 +321,16 @@ public enum WindowReader {
         while position < range.end, count < 200 {
             count += 1
             guard let line = lineRange(position), line.location >= 0, line.location <= position,
-                NSMaxRange(line) > position else { return nil }
+                NSMaxRange(line) > position
+            else { return nil }
             let end = min(range.end, NSMaxRange(line))
             if let text, hasInteriorLineBreak(text, from: position, to: end) { return nil }
             guard let rect = bounds(position, end - position), usable(rect) else { return nil }
             let firstLength = text.map { min(end - position, $0.rangeOfComposedCharacterSequence(at: position).length) } ?? 1
             let first = end - position == firstLength ? rect : bounds(position, firstLength)
             guard let first, usable(first), rect.height <= first.height * 1.5,
-                end - position == firstLength || rect != first else { return nil }
+                end - position == firstLength || rect != first
+            else { return nil }
             rects.append(rect)
             position = end
         }
@@ -333,13 +341,15 @@ public enum WindowReader {
         for range: TextSpan, text: NSString? = nil, bounds: (Int, Int) -> CGRect?
     ) -> CGRect? {
         guard range.start >= 0, range.end > range.start,
-            text.map({ range.end <= $0.length }) ?? true else { return nil }
+            text.map({ range.end <= $0.length }) ?? true
+        else { return nil }
         if let text, hasInteriorLineBreak(text, from: range.start, to: range.end) { return nil }
         guard let whole = bounds(range.start, range.end - range.start), usable(whole) else { return nil }
         let firstLength = text.map { min(range.end - range.start, $0.rangeOfComposedCharacterSequence(at: range.start).length) } ?? 1
         let first = firstLength == range.end - range.start ? whole : bounds(range.start, firstLength)
         guard let first, usable(first), whole.height <= first.height * 1.5,
-            firstLength == range.end - range.start || whole != first else { return nil }
+            firstLength == range.end - range.start || whole != first
+        else { return nil }
         return whole
     }
 

@@ -14,9 +14,11 @@ private let quote = "These inconsistent approaches make the code"
 private func highlight() throws -> Highlight {
     let registry = AdapterRegistry.standard(
         claudeHome: FileManager.default.temporaryDirectory.appendingPathComponent("none"), codexHome: noCodex)
-    return try #require(registry.capture(CaptureContext(
-        quote: quote, prefix: "", suffix: " hard to follow.", appBundleID: "com.google.Chrome",
-        appName: "Google Chrome", windowTitle: "Claude", webURL: chat)))
+    return try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: "", suffix: " hard to follow.", appBundleID: "com.google.Chrome",
+                appName: "Google Chrome", windowTitle: "Claude", webURL: chat)))
 }
 
 private func page(_ url: String = chat, loaded: Bool) -> WindowSnapshot {

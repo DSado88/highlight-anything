@@ -2,7 +2,11 @@
 
 Select text in any Mac app, press ⌘⇧H, and it is saved as a durable highlight you can click to go back to.
 
-Working title. Early MVP.
+Working title. Early MVP. [MIT licensed](LICENSE).
+
+**Every app is an adapter, and adapters are the best way to contribute.** One Swift file teaches it
+a new app; a shared contract test checks it. See [docs/ADAPTERS.md](docs/ADAPTERS.md),
+[ARCHITECTURE.md](ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What it does today
 
@@ -100,29 +104,37 @@ Highlights live in `~/Library/Application Support/HighlightAnything/highlights.s
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 ```
 
-Three layers:
+Layers:
 
-- **Unit tests** run anywhere. They include the 11 anchor vectors shared with the Reader highlight SDK this code was ported from.
+- **Unit tests** run anywhere, including the **adapter contract** (`AdapterContractTests`) every adapter must pass and the **architecture lint** (`ArchitectureTests`). They include the 11 anchor vectors shared with the Reader highlight SDK this code was ported from.
 - **`hl check-sessions`** renders random passages from your own Claude Code session files (or Codex's, with `--codex`) the way a terminal would and checks each maps back to its message. A refusal is acceptable; a wrong message is not.
 - **`hl check-grids`** compares each terminal window's real character grid with the one worked out from the window's size, which is how windows with no known process are measured.
 - **`scripts/roundtrip/`** are live checks against real apps. They need Accessibility permission for the terminal running them, so they cannot run in hosted CI.
 
 ## Adapters
 
-Every app-specific behaviour is an adapter (`Sources/HighlightCore/Adapters`). An adapter does two things:
+Every app-specific behaviour is an adapter (`Sources/HighlightCore/Adapters`), and nothing outside
+that folder knows about particular apps. An adapter:
 
-- `claim(context)` looks at what was captured (quote, surrounding text, app, window title, document, web address) and, if it recognises the place, returns a locator and a precision.
-- `resolve(highlight)` turns a saved locator back into an action: open a URL, open a file, show a transcript, or activate an app.
+- **claims** a capture it recognises, returning a precision and a locator (JSON only it reads);
+- **resolves** a saved highlight into an action: open a URL or file, show a transcript, or activate the app;
+- optionally **locates** the highlight in a window's text so it can be painted, and **combines**
+  captures so the hotkey can grow or remove it.
 
-The locator is JSON only its own adapter reads, stored with the adapter's name and version.
+Adapters can stack: `TerminalAdapter` hands off to the Claude Code and Codex adapters, the same
+shape a browser adapter would use for a site-specific one. `GenericAdapter` is last and always
+succeeds. Text is anchored by quote plus surrounding context, never by position alone, and a match
+that is missing or ambiguous is refused instead of guessed.
 
-Adapters can stack. `TerminalAdapter` claims nothing itself and hands off to `ClaudeCodeAdapter`, the same shape a browser adapter would use to hand off to a site-specific one. `GenericAdapter` is last and always succeeds.
-
-Text is anchored by quote plus surrounding context, never by position alone, and a match that is missing or ambiguous is refused instead of guessed.
+To add an app: one file in `Adapters/`, one line in `Adapters/StandardAdapters.swift`, and one
+example in `Tests/HighlightCoreTests/AdapterContractTests.swift`. The contract then checks it
+claims, returns, survives the store, paints where the passage is, never paints a lookalike, and
+toggles off. The architecture lint (`ArchitectureTests`) keeps app knowledge from leaking out of
+adapters. Walkthrough: [docs/ADAPTERS.md](docs/ADAPTERS.md).
 
 ## Not built yet
 
-Returning to the exact email or chat in Outlook, Teams and Slack, PDFs, adapters loaded without recompiling, tags, sync and export.
+Returning to the exact email or chat in Outlook, Teams and Slack, PDFs, Mail, editors, adapters loaded without recompiling, tags, sync and export. Most of these are adapters waiting to be written: see [ARCHITECTURE.md](ARCHITECTURE.md#not-built-yet-adapter-shaped).
 
 ## Chrome extension
 

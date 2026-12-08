@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+
 @testable import HighlightCore
 
 /// Rows of a screen of text lines, each 6 pixel rows (4 of text, 2 blank), for any columns.
@@ -186,10 +187,12 @@ private func line(_ index: Int, id: String = "a") -> MarkTracker.Mark {
 
     @Test func theScrollAreaIsWhereEveryScrollingAncestorOverlaps() {
         let window = CGRect(x: 0, y: 0, width: 400, height: 300)
-        let area = PaintComputer.visibleArea(window: window, scrollingAncestors: [
-            CGRect(x: 0, y: 60, width: 400, height: 2000),  // the conversation, much taller than the window
-            CGRect(x: 0, y: 40, width: 400, height: 200),  // its viewport
-        ])
+        let area = PaintComputer.visibleArea(
+            window: window,
+            scrollingAncestors: [
+                CGRect(x: 0, y: 60, width: 400, height: 2000),  // the conversation, much taller than the window
+                CGRect(x: 0, y: 40, width: 400, height: 200),  // its viewport
+            ])
         #expect(area == CGRect(x: 0, y: 60, width: 400, height: 180))
         #expect(PaintComputer.visibleArea(window: window, scrollingAncestors: []) == window)
     }

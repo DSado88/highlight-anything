@@ -47,8 +47,9 @@ private func onBoundary(_ text: String, _ offset: Int) -> Bool {
             // What was found must be the quote: the same letters and digits, nothing more or less.
             let found = (text as NSString).substring(with: NSRange(location: span.start, length: span.end - span.start))
             let skip = Skeleton.markdownLinkTargets(in: found)
-            #expect(Skeleton(found, skipping: skip).units == Skeleton(quote, skipping: Skeleton.markdownLinkTargets(in: quote)).units
-                || Skeleton(found).units == Skeleton(quote).units,
+            #expect(
+                Skeleton(found, skipping: skip).units == Skeleton(quote, skipping: Skeleton.markdownLinkTargets(in: quote)).units
+                    || Skeleton(found).units == Skeleton(quote).units,
                 "found \(found.debugDescription) for \(quote.debugDescription)")
         }
         if let found = Surroundings.find(quote: quote, in: text, reportedRange: nil) {
@@ -85,8 +86,11 @@ private func onBoundary(_ text: String, _ offset: Int) -> Bool {
     let frame = CGRect(x: 0, y: 0, width: 30 * 8 + 4, height: 6 * 17 + 4)
     for _ in 0..<600 {
         // Six rows of random content, some too wide for the grid.
-        let screen = (0..<6).map { _ in randomText(&generator, length: Int.random(in: 0...14, using: &generator)).replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ") }
-            .joined(separator: "\n")
+        let screen = (0..<6).map { _ in
+            randomText(&generator, length: Int.random(in: 0...14, using: &generator)).replacingOccurrences(of: "\n", with: " ").replacingOccurrences(
+                of: "\r", with: " ")
+        }
+        .joined(separator: "\n")
         let length = screen.utf16.count
         let start = Int.random(in: -2...length + 2, using: &generator)
         let end = Int.random(in: -2...length + 4, using: &generator)
@@ -109,7 +113,8 @@ private func onBoundary(_ text: String, _ offset: Int) -> Bool {
         if let moved = PaintComputer.shifted(span, from: old, to: new) {
             #expect(moved.end <= new.utf16.count && moved.start < moved.end)
         }
-        _ = PaintComputer.shifted(TextSpan(Int.random(in: -3...40, using: &generator), Int.random(in: -3...40, using: &generator)), from: old, to: new)
+        _ = PaintComputer.shifted(
+            TextSpan(Int.random(in: -3...40, using: &generator), Int.random(in: -3...40, using: &generator)), from: old, to: new)
     }
 }
 
@@ -120,8 +125,10 @@ func overlappingSelectionsJoinIntoExactlyTheTextTheyCover(app: String) throws {
     var generator = SeededGenerator(state: 81)
     let registry = AdapterRegistry.standard(
         claudeHome: FileManager.default.temporaryDirectory.appendingPathComponent("hl-no-claude"), messagesDatabase: nil, codexHome: noCodex)
-    let vocabulary = ["ships", "harbour", "winter", "lighthouse", "keeper", "logged", "forty", "every", "one", "reached", "safely", "storm",
-        "north", "the", "of", "and", "a", "cold", "night", "lamp"]
+    let vocabulary = [
+        "ships", "harbour", "winter", "lighthouse", "keeper", "logged", "forty", "every", "one", "reached", "safely", "storm",
+        "north", "the", "of", "and", "a", "cold", "night", "lamp",
+    ]
     var checked = 0
     for _ in 0..<400 {
         let words = (0..<40).map { _ in vocabulary[Int.random(in: 0..<vocabulary.count, using: &generator)] }
@@ -177,7 +184,8 @@ func overlappingSelectionsJoinIntoExactlyTheTextTheyCover(app: String) throws {
         // One row of words separated by single spaces, short enough to fit, plus three blank rows.
         var row = ""
         while true {
-            let word = (0..<Int.random(in: 1...2, using: &generator)).map { _ in wordPieces[Int.random(in: 0..<wordPieces.count, using: &generator)] }.joined()
+            let word = (0..<Int.random(in: 1...2, using: &generator)).map { _ in wordPieces[Int.random(in: 0..<wordPieces.count, using: &generator)] }
+                .joined()
             let next = row.isEmpty ? word : row + " " + word
             if TerminalGrid.cells(of: next).reduce(0, { $0 + $1.width }) > 36 { break }
             row = next
@@ -194,8 +202,12 @@ func overlappingSelectionsJoinIntoExactlyTheTextTheyCover(app: String) throws {
             Issue.record("expected one rectangle for \(row.debugDescription) \(start)..<\(end), got \(rects)")
             continue
         }
-        #expect(grid.offset(at: CGPoint(x: rect.minX, y: rect.midY), in: screen, frame: frame, scale: 2, padding: padding) == start, "\(row.debugDescription)")
-        #expect(grid.offset(at: CGPoint(x: rect.maxX, y: rect.midY), in: screen, frame: frame, scale: 2, padding: padding) == end, "\(row.debugDescription)")
+        #expect(
+            grid.offset(at: CGPoint(x: rect.minX, y: rect.midY), in: screen, frame: frame, scale: 2, padding: padding) == start,
+            "\(row.debugDescription)")
+        #expect(
+            grid.offset(at: CGPoint(x: rect.maxX, y: rect.midY), in: screen, frame: frame, scale: 2, padding: padding) == end,
+            "\(row.debugDescription)")
         checked += 1
     }
     #expect(checked > 300)

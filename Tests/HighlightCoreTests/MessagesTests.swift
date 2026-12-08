@@ -56,7 +56,9 @@ private func window(_ fragments: [String], title: String = "Sam") -> WindowSnaps
     defer { try? FileManager.default.removeItem(at: path) }
     let setup = Process()
     setup.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
-    setup.arguments = [path.path, """
+    setup.arguments = [
+        path.path,
+        """
         CREATE TABLE message(ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, attributedBody BLOB);
         CREATE TABLE chat(ROWID INTEGER PRIMARY KEY, chat_identifier TEXT);
         CREATE TABLE chat_message_join(chat_id INTEGER, message_id INTEGER);
@@ -66,7 +68,8 @@ private func window(_ fragments: [String], title: String = "Sam") -> WindowSnaps
         INSERT INTO message VALUES (4,'GUID-BLOB',NULL,X'8401' || CAST('+' AS BLOB) || X'1B' || CAST('Bring the contract with you' AS BLOB) || X'86');
         INSERT INTO chat VALUES (1,'+15550100');
         INSERT INTO chat_message_join VALUES (1,1),(1,2),(1,3),(1,4);
-        """]
+        """,
+    ]
     try setup.run()
     setup.waitUntilExit()
     let database = MessagesDatabase(path)
@@ -121,7 +124,9 @@ private func window(_ fragments: [String], title: String = "Sam") -> WindowSnaps
     defer { try? FileManager.default.removeItem(at: path) }
     let setup = Process()
     setup.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
-    setup.arguments = [path.path, """
+    setup.arguments = [
+        path.path,
+        """
         CREATE TABLE message(ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, attributedBody BLOB);
         CREATE TABLE chat(ROWID INTEGER PRIMARY KEY, chat_identifier TEXT);
         CREATE TABLE chat_message_join(chat_id INTEGER, message_id INTEGER);
@@ -129,12 +134,12 @@ private func window(_ fragments: [String], title: String = "Sam") -> WindowSnaps
         INSERT INTO message VALUES (2,'GUID-BOOK',NULL,CAST('xxDid you read the book?xx' AS BLOB));
         INSERT INTO chat VALUES (1,'+15550100');
         INSERT INTO chat_message_join VALUES (1,1),(1,2);
-        """]
+        """,
+    ]
     try setup.run()
     setup.waitUntilExit()
     #expect(MessagesDatabase(path).uniqueMessage(withText: "ok")?.guid == "GUID-OK")
 }
-
 
 /// QA (BUGHUNT finding): a message kept only in archived form was found by a raw substring of the
 /// archive, so a short message ("ok") also matched every archived message containing those
@@ -147,7 +152,9 @@ private func window(_ fragments: [String], title: String = "Sam") -> WindowSnaps
     let longBytes = long.utf8.count
     let setup = Process()
     setup.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
-    setup.arguments = [path.path, """
+    setup.arguments = [
+        path.path,
+        """
         CREATE TABLE message(ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, attributedBody BLOB);
         CREATE TABLE chat(ROWID INTEGER PRIMARY KEY, chat_identifier TEXT);
         CREATE TABLE chat_message_join(chat_id INTEGER, message_id INTEGER);
@@ -155,7 +162,8 @@ private func window(_ fragments: [String], title: String = "Sam") -> WindowSnaps
         INSERT INTO message VALUES (2,'GUID-BOOK',NULL,X'8401' || CAST('+' AS BLOB) || X'04' || CAST('book' AS BLOB) || X'86');
         INSERT INTO message VALUES (3,'GUID-OKAY',NULL,X'8401' || CAST('+' AS BLOB) || X'04' || CAST('okay' AS BLOB) || X'86');
         INSERT INTO message VALUES (4,'GUID-LONG',NULL,X'8401' || CAST('+' AS BLOB) || X'81' || X'\(String(format: "%02X%02X", longBytes % 256, longBytes / 256))' || CAST('\(long)' AS BLOB) || X'86');
-        """]
+        """,
+    ]
     try setup.run()
     setup.waitUntilExit()
     let database = MessagesDatabase(path)
@@ -173,14 +181,17 @@ private func window(_ fragments: [String], title: String = "Sam") -> WindowSnaps
     defer { try? FileManager.default.removeItem(at: path) }
     let setup = Process()
     setup.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
-    setup.arguments = [path.path, """
+    setup.arguments = [
+        path.path,
+        """
         CREATE TABLE message(ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, attributedBody BLOB);
         CREATE TABLE chat(ROWID INTEGER PRIMARY KEY, chat_identifier TEXT);
         CREATE TABLE chat_message_join(chat_id INTEGER, message_id INTEGER);
         INSERT INTO message VALUES (1,'OLD','see you at noon',NULL);
         INSERT INTO message VALUES (2,'NEW',NULL,X'8401' || CAST('+' AS BLOB) || X'0F' || CAST('see you at noon' AS BLOB) || X'86');
         INSERT INTO message VALUES (3,'ONLY',NULL,X'8401' || CAST('+' AS BLOB) || X'0B' || CAST('only archive' AS BLOB) || X'86');
-        """]
+        """,
+    ]
     try setup.run()
     setup.waitUntilExit()
     let database = MessagesDatabase(path)
@@ -196,7 +207,9 @@ private func window(_ fragments: [String], title: String = "Sam") -> WindowSnaps
     defer { try? FileManager.default.removeItem(at: path) }
     let setup = Process()
     setup.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
-    setup.arguments = [path.path, """
+    setup.arguments = [
+        path.path,
+        """
         CREATE TABLE message(ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, attributedBody BLOB);
         CREATE TABLE chat(ROWID INTEGER PRIMARY KEY, chat_identifier TEXT);
         CREATE TABLE chat_message_join(chat_id INTEGER, message_id INTEGER);
@@ -204,7 +217,8 @@ private func window(_ fragments: [String], title: String = "Sam") -> WindowSnaps
         INSERT INTO message VALUES (1,'A1','Are we on for Thursday?',NULL),(2,'A2','Sounds like a plan to me',NULL),(3,'A3','Great',NULL);
         INSERT INTO message VALUES (4,'B1','Lunch tomorrow?',NULL),(5,'B2',NULL,X'8401' || CAST('+' AS BLOB) || X'0C' || CAST('Yes, at noon' AS BLOB) || X'86'),(6,'B3','See you',NULL);
         INSERT INTO chat_message_join VALUES (1,1),(1,2),(1,3),(2,4),(2,5),(2,6);
-        """]
+        """,
+    ]
     try setup.run()
     setup.waitUntilExit()
     let database = MessagesDatabase(path)

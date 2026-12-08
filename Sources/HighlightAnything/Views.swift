@@ -193,7 +193,9 @@ struct TranscriptWindowView: View {
                 }
                 if view.livePID != nil {
                     Button("Go to Terminal") {
-                        if !Returner.raiseTerminalWindow(titled: view.title, preferring: terminalBundleID) { Returner.activate(bundleID: terminalBundleID) }
+                        if !Returner.raiseTerminalWindow(titled: view.title, preferring: terminalBundleID) {
+                            Returner.activate(bundleID: terminalBundleID)
+                        }
                     }
                     .keyboardShortcut(.defaultAction)
                 } else {

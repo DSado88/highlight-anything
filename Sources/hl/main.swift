@@ -45,9 +45,11 @@ func describe(_ highlight: Highlight) -> String {
     formatter.dateFormat = "yyyy-MM-dd HH:mm"
     let quote = highlight.quote.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     let short = quote.count > 90 ? String(quote.prefix(90)) + "…" : quote
-    let pointer = highlight.author == .agent
+    let pointer =
+        highlight.author == .agent
         ? "  {\(highlight.color.rawValue)\(highlight.label.map { " #\($0)" } ?? "")\(highlight.note.map { ": \($0)" } ?? "")}" : ""
-    return "\(highlight.id.prefix(8))  \(formatter.string(from: highlight.createdAt))  \(highlight.appName) [\(highlight.adapterID), \(highlight.precision.rawValue)]  \(short)\(pointer)"
+    return
+        "\(highlight.id.prefix(8))  \(formatter.string(from: highlight.createdAt))  \(highlight.appName) [\(highlight.adapterID), \(highlight.precision.rawValue)]  \(short)\(pointer)"
 }
 
 func describe(_ action: ResolveAction) -> String {
@@ -93,7 +95,8 @@ let registry = AdapterRegistry.standard()
 // Chrome starts a native messaging host with the extension's origin as its argument.
 if let origin = arguments.first, origin.hasPrefix("chrome-extension://") {
     let environment = ProcessInfo.processInfo.environment
-    let browser = environment["HL_BROWSER"]
+    let browser =
+        environment["HL_BROWSER"]
         ?? NSRunningApplication(processIdentifier: getppid())?.bundleIdentifier ?? "com.google.Chrome"
     let store = try HighlightStore(path: environment["HL_DB"].map { URL(fileURLWithPath: $0) } ?? storePath)
     let report = environment["HL_EXTENSION_REPORT"].map { URL(fileURLWithPath: $0) } ?? ExtensionPaint.defaultURL
@@ -160,7 +163,9 @@ do {
             print(reading.snapshot.joined().text)
         } else {
             let lengths = reading.snapshot.fragments.map { $0.utf16.count }
-            print("\(lengths.count) runs, \(lengths.reduce(0, +)) characters, read in \(String(format: "%.2f", seconds))s, web address \(reading.snapshot.webURL == nil ? "no" : "yes")")
+            print(
+                "\(lengths.count) runs, \(lengths.reduce(0, +)) characters, read in \(String(format: "%.2f", seconds))s, web address \(reading.snapshot.webURL == nil ? "no" : "yes")"
+            )
         }
     case "show":
         // Puts a coloured pointer on text that is on screen, to show the user something.
@@ -168,7 +173,8 @@ do {
         // --text-b64 passes the words encoded, so a command line shown on screen cannot match them.
         let encoded = option("--text-b64", in: arguments).flatMap { Data(base64Encoded: $0) }.map { String(decoding: $0, as: UTF8.self) }
         guard let text = encoded ?? option("--text", in: arguments), !text.isEmpty else {
-            fail("""
+            fail(
+                """
                 usage: hl show --text TEXT [--app NAME_OR_BUNDLE_ID] [--title WINDOW_TITLE_PART]
                                [--color yellow|blue|green|orange|red|purple] [--note NOTE] [--label L]
                                [--minutes N | --keep] [--raise] [--pending] [--text-b64 BASE64]
@@ -188,7 +194,9 @@ do {
         if pending {
             guard let title, !title.isEmpty else { fail("--pending needs --title, naming the window the text will appear in.") }
             guard ScreenTextAdapter.isDistinctive(text) else {
-                fail("Pointing at text before it exists needs at least \(ScreenTextAdapter.minimumLength) letters and digits, so it cannot match by chance.")
+                fail(
+                    "Pointing at text before it exists needs at least \(ScreenTextAdapter.minimumLength) letters and digits, so it cannot match by chance."
+                )
             }
             context = CaptureContext(quote: text, appBundleID: bundleID, appName: app.localizedName ?? bundleID, windowTitle: title)
         } else if TerminalAdapter.bundleIDs.contains(bundleID) {
@@ -224,10 +232,13 @@ do {
         // In a terminal, text that is not a chat message (command output, a plain shell) has no
         // message to anchor to, so it is pointed at by its words in that window instead.
         var chosen = made
-        let anchored = made.map { $0.precision == .message || ($0.precision == .document && !["claude-code", "codex"].contains($0.adapterID)) } ?? false
+        let anchored =
+            made.map { $0.precision == .message || ($0.precision == .document && !["claude-code", "codex"].contains($0.adapterID)) } ?? false
         if !pending, !anchored, TerminalAdapter.bundleIDs.contains(bundleID) {
             guard ScreenTextAdapter.isDistinctive(text) else {
-                fail("That terminal text is not part of a chat message, so it is pointed at by its words, which needs at least \(ScreenTextAdapter.minimumLength) letters and digits.")
+                fail(
+                    "That terminal text is not part of a chat message, so it is pointed at by its words, which needs at least \(ScreenTextAdapter.minimumLength) letters and digits."
+                )
             }
             chosen = ScreenTextAdapter.pointer(
                 quote: text, bundleID: bundleID, appName: context.appName,
@@ -293,7 +304,9 @@ do {
         else { fail("usage: hl capture-shown --app BUNDLE_ID --text SHOWN_TEXT") }
         guard let reading = WindowReader.read(app: app) else { fail("That app's front window could not be read.") }
         let joined = reading.snapshot.joined().text
-        guard let found = Surroundings.find(quote: text, in: joined, reportedRange: nil) else { fail("That text is not shown exactly once in the window.") }
+        guard let found = Surroundings.find(quote: text, in: joined, reportedRange: nil) else {
+            fail("That text is not shown exactly once in the window.")
+        }
         var context = CaptureContext(
             quote: text, prefix: found.prefix, suffix: found.suffix, appBundleID: bundleID, appName: app.localizedName ?? bundleID,
             windowTitle: reading.snapshot.title, documentURL: reading.snapshot.documentURL, webURL: reading.snapshot.webURL)
@@ -381,8 +394,12 @@ do {
         let paintings = pass.paintings
         print("\(saved.count) saved highlights for this app, \(paintings.count) windows read, \(pass.unread.count) unreadable")
         for painting in paintings {
-            print("window \(painting.windowID)\(painting.isFocused ? " (focused)" : "") \"\(painting.windowTitle)\" \(Int(painting.frame.width))x\(Int(painting.frame.height)) at \(Int(painting.frame.minX)),\(Int(painting.frame.minY)), text pieces \(painting.fragmentLengths)")
-            for match in painting.matches { print("  match \(match.highlightID.prefix(8)) fragment \(match.fragmentIndex) range \(match.range.start)..<\(match.range.end)") }
+            print(
+                "window \(painting.windowID)\(painting.isFocused ? " (focused)" : "") \"\(painting.windowTitle)\" \(Int(painting.frame.width))x\(Int(painting.frame.height)) at \(Int(painting.frame.minX)),\(Int(painting.frame.minY)), text pieces \(painting.fragmentLengths)"
+            )
+            for match in painting.matches {
+                print("  match \(match.highlightID.prefix(8)) fragment \(match.fragmentIndex) range \(match.range.start)..<\(match.range.end)")
+            }
             for note in painting.notes { print("  not drawn: \(note)") }
             if arguments.contains("--follow"), PaintComputer.followedCount(windowID: painting.windowID) > 0 {
                 // Times the quick position lookup used while a window scrolls.
@@ -390,7 +407,9 @@ do {
                 var last: PaintComputer.Painting?
                 for _ in 0..<20 { last = PaintComputer.follow(windowID: painting.windowID, highlights: saved, registry: registry) }
                 let each = Date().timeIntervalSince(began) / 20
-                print("  follow: \(String(format: "%.1f", each * 1000)) ms each, \(last?.rects.count ?? 0) rectangles, same as full read: \(last?.rects == painting.rects)")
+                print(
+                    "  follow: \(String(format: "%.1f", each * 1000)) ms each, \(last?.rects.count ?? 0) rectangles, same as full read: \(last?.rects == painting.rects)"
+                )
             }
             for rect in painting.rects { print("  rect x \(rect.minX) y \(rect.minY) w \(rect.width) h \(rect.height)") }
         }
@@ -420,10 +439,11 @@ do {
             if !tally.placed {
                 tally.placed = true
                 let columns = (frame.width / 5)..<(frame.width * 4 / 5)
-                tally.tracker.place([0.2, 0.35, 0.5, 0.65, 0.8].enumerated().map { index, at in
-                    let top = Int(Double(frame.height) * at)
-                    return MarkTracker.Mark(id: "band\(index)", rows: top..<(top + Int(17 * frame.scale)), columns: columns)
-                })
+                tally.tracker.place(
+                    [0.2, 0.35, 0.5, 0.65, 0.8].enumerated().map { index, at in
+                        let top = Int(Double(frame.height) * at)
+                        return MarkTracker.Mark(id: "band\(index)", rows: top..<(top + Int(17 * frame.scale)), columns: columns)
+                    })
             }
             let before = tally.tracker.marks
             let update = tally.tracker.frame(now: frame.time, height: frame.height) { frame.rows(columns: $0, rows: $1) }
@@ -449,12 +469,14 @@ do {
         tally.lock.lock()
         func median(_ values: [Double]) -> Double { values.isEmpty ? 0 : values.sorted()[values.count / 2] * 1000 }
         func p95(_ values: [Double]) -> Double { values.isEmpty ? 0 : values.sorted()[min(values.count - 1, values.count * 95 / 100)] * 1000 }
-        print(String(
-            format: "frames %d (%.1f/s); band moves %d (largest %d px); lost band-frames %d; fast band-frames %d",
-            tally.frames, Double(tally.frames) / seconds, tally.moved, tally.maxShift, tally.lost, tally.fast))
-        print(String(
-            format: "capture-to-us median %.1f ms p95 %.1f ms; tracking work median %.2f ms p95 %.2f ms",
-            median(tally.latency), p95(tally.latency), median(tally.work), p95(tally.work)))
+        print(
+            String(
+                format: "frames %d (%.1f/s); band moves %d (largest %d px); lost band-frames %d; fast band-frames %d",
+                tally.frames, Double(tally.frames) / seconds, tally.moved, tally.maxShift, tally.lost, tally.fast))
+        print(
+            String(
+                format: "capture-to-us median %.1f ms p95 %.1f ms; tracking work median %.2f ms p95 %.2f ms",
+                median(tally.latency), p95(tally.latency), median(tally.work), p95(tally.work)))
         tally.lock.unlock()
     case "check-grids":
         // Diagnostic: for terminal windows whose session process is known, compares the real grid
@@ -476,7 +498,9 @@ do {
             let derived = TerminalGrid.fitting(lines: lines, frame: frame, scale: scale, padding: CGPoint(x: 2, y: 2), among: TerminalGrid.allOpen())
             let same = derived.map { $0.columns == real.columns && $0.rows == real.rows } ?? false
             if derived == nil { refused += 1 } else if same { agree += 1 } else { differ += 1 }
-            print("\(screen.title.prefix(30)): real \(real.columns)x\(real.rows), derived \(derived.map { "\($0.columns)x\($0.rows)" } ?? "refused"), lines \(lines), frame \(Int(frame.width))x\(Int(frame.height))")
+            print(
+                "\(screen.title.prefix(30)): real \(real.columns)x\(real.rows), derived \(derived.map { "\($0.columns)x\($0.rows)" } ?? "refused"), lines \(lines), frame \(Int(frame.width))x\(Int(frame.height))"
+            )
         }
         print("agree \(agree), differ \(differ), refused \(refused)")
     case "check-sessions":
@@ -509,8 +533,9 @@ do {
             guard let (transcript, locator) = loaded[file] else { continue }
             let long = transcript.sections.filter { $0.text.count >= 200 }
             guard let section = long.randomElement(using: &generator) else { continue }
-            let screen = Array(TerminalApproximation.render(
-                section.text, width: Int.random(in: 70...160, using: &generator), marker: section.role == "user" ? "❯" : "⏺"))
+            let screen = Array(
+                TerminalApproximation.render(
+                    section.text, width: Int.random(in: 70...160, using: &generator), marker: section.role == "user" ? "❯" : "⏺"))
             let length = min(screen.count - 2, Int.random(in: 30...160, using: &generator))
             let start = Int.random(in: 2...(screen.count - length), using: &generator)
             let quote = String(screen[start..<start + length])
@@ -528,7 +553,9 @@ do {
                 }
                 continue
             }
-            if anchor.sectionID == section.id { right += 1 } else {
+            if anchor.sectionID == section.id {
+                right += 1
+            } else {
                 wrong += 1
                 print("WRONG: \(quote.split(whereSeparator: \.isWhitespace).joined(separator: " "))")
             }
@@ -567,7 +594,9 @@ do {
                 if claim.precision == .message, !titleAgrees {
                     totals["message in a session the title does not name", default: 0] += 1
                     if arguments.contains("--why") {
-                        print("  title check: window \"\(screen.title.prefix(40))\" vs session \"\((locator.title ?? "none").prefix(40))\" (\(claim.locator.contains("\"anchor\"") ? "anchored" : "no anchor"))")
+                        print(
+                            "  title check: window \"\(screen.title.prefix(40))\" vs session \"\((locator.title ?? "none").prefix(40))\" (\(claim.locator.contains("\"anchor\"") ? "anchored" : "no anchor"))"
+                        )
                     }
                 }
                 print("  \(claim.precision.rawValue.padding(toLength: 8, withPad: " ", startingAt: 0)) | \(flat)")

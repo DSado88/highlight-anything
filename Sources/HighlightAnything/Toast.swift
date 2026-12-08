@@ -42,13 +42,15 @@ final class Toast {
         panel.orderFrontRegardless()
         self.panel = panel
         let work = DispatchWorkItem { [weak self] in
-            NSAnimationContext.runAnimationGroup({ context in
-                context.duration = 0.3
-                panel.animator().alphaValue = 0
-            }, completionHandler: {
-                panel.orderOut(nil)
-                if self?.panel === panel { self?.panel = nil }
-            })
+            NSAnimationContext.runAnimationGroup(
+                { context in
+                    context.duration = 0.3
+                    panel.animator().alphaValue = 0
+                },
+                completionHandler: {
+                    panel.orderOut(nil)
+                    if self?.panel === panel { self?.panel = nil }
+                })
         }
         dismissal = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: work)

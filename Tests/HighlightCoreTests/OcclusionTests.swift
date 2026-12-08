@@ -34,9 +34,10 @@ private let window = CGRect(x: 0, y: 0, width: 400, height: 300)
     @Test func aSmallButtonOverTheMiddleOfALineSplitsItsPaint() {
         let button = CGRect(x: 180, y: 90, width: 40, height: 40)
         let clipped = PaintComputer.clip([CGRect(x: 40, y: 100, width: 300, height: 17)], area: window, covers: [button])
-        #expect(clipped.sorted { $0.minX < $1.minX } == [
-            CGRect(x: 40, y: 100, width: 140, height: 17), CGRect(x: 220, y: 100, width: 120, height: 17),
-        ])
+        #expect(
+            clipped.sorted { $0.minX < $1.minX } == [
+                CGRect(x: 40, y: 100, width: 140, height: 17), CGRect(x: 220, y: 100, width: 120, height: 17),
+            ])
     }
 }
 

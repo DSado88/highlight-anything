@@ -69,7 +69,8 @@ public enum StripShift {
         let strip = rows.clamped(to: 0..<height)
         let own = strip.filter { previous[$0].informative }
         guard own.count >= 2, own.count * 3 >= rows.count / 2 || own.count >= 4 else { return .unknown }
-        let around = Array(max(0, strip.lowerBound - context)..<strip.lowerBound)
+        let around =
+            Array(max(0, strip.lowerBound - context)..<strip.lowerBound)
             + Array(strip.upperBound..<min(height, strip.upperBound + context))
         let aroundRows = around.filter { previous[$0].informative }
 

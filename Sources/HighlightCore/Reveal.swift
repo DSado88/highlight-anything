@@ -68,11 +68,13 @@ extension Returner {
             Thread.sleep(forTimeInterval: 0.3)
             let reading = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
                 .flatMap { WindowReader.read(app: $0) }
-            let step = reveal.next(reading?.snapshot, visible: { index in
-                guard let reading, index < reading.elements.count, let frame = WindowReader.frame(reading.elements[index])
-                else { return false }
-                return PassageReveal.inView(frame, window: reading.frame)
-            }, now: Date())
+            let step = reveal.next(
+                reading?.snapshot,
+                visible: { index in
+                    guard let reading, index < reading.elements.count, let frame = WindowReader.frame(reading.elements[index])
+                    else { return false }
+                    return PassageReveal.inView(frame, window: reading.frame)
+                }, now: Date())
             switch step {
             case .wait: continue
             case .scroll(let index):

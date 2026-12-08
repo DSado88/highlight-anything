@@ -224,7 +224,8 @@ public struct WindowSnapshot: Sendable, Equatable {
     /// Splits a range of the joined text into one piece per fragment it touches.
     public func pieces(of span: TextSpan, starts: [Int], highlightID: String) -> [PaintMatch] {
         guard starts.count == fragments.count, let lastStart = starts.last, let last = fragments.last,
-            span.start >= 0, span.end > span.start, span.end <= lastStart + last.utf16.count else { return [] }
+            span.start >= 0, span.end > span.start, span.end <= lastStart + last.utf16.count
+        else { return [] }
         var pieces: [PaintMatch] = []
         for (index, fragment) in fragments.enumerated() {
             let start = starts[index]
@@ -333,21 +334,6 @@ public struct AdapterRegistry: Sendable {
         self.adapters = adapters
     }
 
-    public static func standard(
-        claudeHome: URL? = nil, messagesDatabase: URL? = MessagesDatabase.defaultURL, codexHome: URL? = nil
-    ) -> AdapterRegistry {
-        AdapterRegistry(adapters: [
-            TerminalAdapter(children: [
-                ClaudeCodeAdapter(index: ClaudeSessionIndex(home: claudeHome)), AgentSessionAdapter.codex(home: codexHome),
-            ]),
-            MessagesAdapter(database: messagesDatabase.map(MessagesDatabase.init)),
-            BrowserAdapter(),
-            DocumentAdapter(),
-            ScreenTextAdapter(),
-            GenericAdapter(),
-        ])
-    }
-
     private func claim(_ adapters: [any HighlightAdapter], _ context: CaptureContext)
         -> (any HighlightAdapter, Claim)?
     {
@@ -365,7 +351,8 @@ public struct AdapterRegistry: Sendable {
         return Highlight(
             createdAt: context.capturedAt, quote: context.quote, prefix: context.prefix,
             suffix: context.suffix, appBundleID: context.appBundleID, appName: context.appName,
-            windowTitle: TerminalAdapter.bundleIDs.contains(context.appBundleID) ? TerminalAdapter.cleanTitle(context.windowTitle) : context.windowTitle, url: claim.url ?? context.webURL,
+            windowTitle: TerminalAdapter.bundleIDs.contains(context.appBundleID)
+                ? TerminalAdapter.cleanTitle(context.windowTitle) : context.windowTitle, url: claim.url ?? context.webURL,
             adapterID: adapter.id, adapterVersion: adapter.version, precision: claim.precision,
             locator: claim.locator)
     }

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "lineLength": 150,
+  "indentation": { "spaces": 4 },
+  "maximumBlankLines": 1,
+  "respectsExistingLineBreaks": true,
+  "lineBreakBeforeEachArgument": false,
+  "rules": {
+    "AlwaysUseLowerCamelCase": false,
+    "AllPublicDeclarationsHaveDocumentation": false,
+    "NoBlockComments": false,
+    "OrderedImports": true,
+    "UseLetInEveryBoundCaseVariable": false,
+    "ValidateDocumentationComments": false,
+    "NeverForceUnwrap": false,
+    "NeverUseForceTry": false,
+    "NeverUseImplicitlyUnwrappedOptionals": false,
+    "ReturnVoidInsteadOfEmptyTuple": true,
+    "UseSingleLinePropertyGetter": true,
+    "BeginDocumentationCommentWithOneLineSummary": false,
+    "UseTripleSlashForDocumentationComments": false,
+    "AmbiguousTrailingClosureOverload": false,
+    "NoLeadingUnderscores": false,
+    "FileScopedDeclarationPrivacy": false,
+    "UseShorthandTypeNames": true,
+    "DontRepeatTypeInStaticProperties": false,
+    "OmitExplicitReturns": false,
+    "TypeNamesShouldBeCapitalized": true,
+    "NoAccessLevelOnExtensionDeclaration": false,
+    "IdentifiersMustBeASCII": true,
+    "GroupNumericLiterals": false
+  }
+}

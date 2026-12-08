@@ -38,7 +38,8 @@ final class LibraryModel: ObservableObject {
     func reload() {
         guard let store else { return }
         everything = (try? store.recent(limit: 5000, author: .you)) ?? []
-        let found = query.trimmingCharacters(in: .whitespaces).isEmpty
+        let found =
+            query.trimmingCharacters(in: .whitespaces).isEmpty
             ? everything : ((try? store.search(query, limit: 5000, author: .you)) ?? [])
         matching = found.filter { highlight in
             switch filter ?? .all {
@@ -183,12 +184,14 @@ struct LibraryView: View {
                 .foregroundStyle(Color(nsColor: .systemYellow).gradient)
             Text(model.everything.isEmpty ? "Your library is empty" : "Nothing here")
                 .font(.system(.title2, design: .serif))
-            Text(model.everything.isEmpty
-                ? "Select text in any app and press ⌘⇧H. It will be waiting for you here."
-                : "No highlights match. Try other words, or pick All highlights.")
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 320)
+            Text(
+                model.everything.isEmpty
+                    ? "Select text in any app and press ⌘⇧H. It will be waiting for you here."
+                    : "No highlights match. Try other words, or pick All highlights."
+            )
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 320)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Paper())
@@ -246,10 +249,12 @@ private struct HighlightCard: View {
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(scheme == .dark ? Color.white.opacity(0.045) : Color.white)
-                .shadow(color: .black.opacity(hovering ? 0.12 : 0.05), radius: hovering ? 14 : 6, y: hovering ? 6 : 2))
+                .shadow(color: .black.opacity(hovering ? 0.12 : 0.05), radius: hovering ? 14 : 6, y: hovering ? 6 : 2)
+        )
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.06)))
+                .strokeBorder(Color.primary.opacity(0.06))
+        )
         .scaleEffect(hovering ? 1.004 : 1)
         .animation(.easeOut(duration: 0.18), value: hovering)
         .onHover { hovering = $0 }
@@ -426,7 +431,8 @@ struct AppIcon: View {
 
     @MainActor static func icon(_ bundleID: String) -> NSImage {
         if let image = cache[bundleID] { return image }
-        let image = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
+        let image =
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
             .map { NSWorkspace.shared.icon(forFile: $0.path) }
             ?? NSImage(systemSymbolName: "app", accessibilityDescription: nil) ?? NSImage()
         cache[bundleID] = image

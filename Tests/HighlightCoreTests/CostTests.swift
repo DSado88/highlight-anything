@@ -35,9 +35,11 @@ private func terminalHighlight(_ registry: AdapterRegistry, title: String) throw
     let screen = renderForTerminal(sampleMessages[3].1, width: 400)
     let quote = "The highlight lives in your database, and whether"
     let range = try #require(screen.range(of: quote))
-    let highlight = try #require(registry.capture(CaptureContext(
-        quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
-        appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: title, documentURL: "file:///tmp/project-e/")))
+    let highlight = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
+                appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: title, documentURL: "file:///tmp/project-e/")))
     return (highlight, screen)
 }
 
@@ -46,10 +48,12 @@ private func terminalHighlight(_ registry: AdapterRegistry, title: String) throw
     defer { fake.remove() }
     try fake.addSession(id: "sess-e", cwd: "/tmp/project-e", title: "Painting cost investigation", messages: sampleMessages)
     let calls = Calls()
-    let adapter = AgentSessionAdapter(id: "claude-code", source: CountingSource(base: ClaudeSessionIndex(home: fake.home), device: "ttys005", calls: calls))
+    let adapter = AgentSessionAdapter(
+        id: "claude-code", source: CountingSource(base: ClaudeSessionIndex(home: fake.home), device: "ttys005", calls: calls))
     let registry = AdapterRegistry(adapters: [TerminalAdapter(children: [adapter]), GenericAdapter()])
     let (highlight, screen) = try terminalHighlight(registry, title: "✳ Painting cost investigation")
-    var window = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "✳ Painting cost investigation", documentURL: "file:///tmp/project-e/", fragments: [screen])
+    var window = WindowSnapshot(
+        appBundleID: "com.mitchellh.ghostty", title: "✳ Painting cost investigation", documentURL: "file:///tmp/project-e/", fragments: [screen])
     window.terminalDevice = "ttys005"
     #expect(registry.paintMatches([highlight], in: window).count == 1)
     #expect(calls.total == 0)
@@ -60,7 +64,8 @@ private func terminalHighlight(_ registry: AdapterRegistry, title: String) throw
     defer { fake.remove() }
     try fake.addSession(id: "sess-f", cwd: "/tmp/project-e", title: "Painting cost investigation", messages: sampleMessages)
     let calls = Calls()
-    let adapter = AgentSessionAdapter(id: "claude-code", source: CountingSource(base: ClaudeSessionIndex(home: fake.home), device: "ttys005", calls: calls))
+    let adapter = AgentSessionAdapter(
+        id: "claude-code", source: CountingSource(base: ClaudeSessionIndex(home: fake.home), device: "ttys005", calls: calls))
     let registry = AdapterRegistry(adapters: [TerminalAdapter(children: [adapter]), GenericAdapter()])
     let (highlight, screen) = try terminalHighlight(registry, title: "documents")
     var window = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "documents", documentURL: "file:///tmp/project-e/", fragments: [screen])

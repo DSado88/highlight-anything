@@ -175,17 +175,19 @@ final class Overlay {
         }
         guard !fadingOut else { return }
         fadingOut = true
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.07
-            panel.animator().alphaValue = 0
-        }, completionHandler: { [weak self] in
-            Task { @MainActor in
-                // If it was shown again in the meantime, leave it alone.
-                guard let self, self.fadingOut else { return }
-                self.fadingOut = false
-                self.panel.orderOut(nil)
-                self.isShowing = false
-            }
-        })
+        NSAnimationContext.runAnimationGroup(
+            { context in
+                context.duration = 0.07
+                panel.animator().alphaValue = 0
+            },
+            completionHandler: { [weak self] in
+                Task { @MainActor in
+                    // If it was shown again in the meantime, leave it alone.
+                    guard let self, self.fadingOut else { return }
+                    self.fadingOut = false
+                    self.panel.orderOut(nil)
+                    self.isShowing = false
+                }
+            })
     }
 }

@@ -39,8 +39,11 @@ public struct ClaudeTranscript: Sendable {
                 let type = object["type"] as? String
             else { continue }
             if type == "ai-title" || type == "custom-title" {
-                if let title = object["customTitle"] as? String { customTitle = title }
-                else if let title = object["aiTitle"] as? String { aiTitle = title }
+                if let title = object["customTitle"] as? String {
+                    customTitle = title
+                } else if let title = object["aiTitle"] as? String {
+                    aiTitle = title
+                }
                 continue
             }
             guard type == "user" || type == "assistant",
@@ -149,12 +152,13 @@ public struct ClaudeSessionIndex: Sendable {
     /// Claude Code's folder name for a project: every UTF-16 unit of the path that is not an ASCII
     /// letter or digit becomes "-", so a character outside the basic plane becomes "--".
     static func slug(_ directory: String) -> String {
-        String(directory.utf16.map { unit -> Character in
-            switch unit {
-            case 0x30...0x39, 0x41...0x5A, 0x61...0x7A: return Character(Unicode.Scalar(unit)!)
-            default: return "-"
-            }
-        })
+        String(
+            directory.utf16.map { unit -> Character in
+                switch unit {
+                case 0x30...0x39, 0x41...0x5A, 0x61...0x7A: return Character(Unicode.Scalar(unit)!)
+                default: return "-"
+                }
+            })
     }
 
     static func samePath(_ a: String?, _ b: String?) -> Bool {
@@ -220,8 +224,9 @@ public struct ClaudeSessionIndex: Sendable {
         let cutoff = Date().addingTimeInterval(-recentDays * 86_400)
         var recent: [(URL, Date)] = []
         for directory in projectDirectories where directory.lastPathComponent.lowercased() == slug {
-            let files = (try? FileManager.default.contentsOfDirectory(
-                at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            let files =
+                (try? FileManager.default.contentsOfDirectory(
+                    at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
             for file in files where file.pathExtension == "jsonl" {
                 let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
                 if let modified, modified >= cutoff { recent.append((file, modified)) }

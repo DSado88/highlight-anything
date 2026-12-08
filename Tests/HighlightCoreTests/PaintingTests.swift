@@ -15,10 +15,11 @@ private let padding = CGPoint(x: 2, y: 2)
     let end = NSMaxRange(text.range(of: "fox jumps"))
     let rects = grid.rectangles(for: TextSpan(start, end), in: screen, frame: frame, scale: 2, padding: padding)
     // Row 0 from column 6 ("quick brown"), row 1 from column 2 ("fox jumps"); the wrap indent is not painted.
-    #expect(rects == [
-        CGRect(x: 100 + 2 + 6 * 8, y: 200 + 2, width: 11 * 8, height: 17),
-        CGRect(x: 100 + 2 + 2 * 8, y: 200 + 2 + 17, width: 9 * 8, height: 17),
-    ])
+    #expect(
+        rects == [
+            CGRect(x: 100 + 2 + 6 * 8, y: 200 + 2, width: 11 * 8, height: 17),
+            CGRect(x: 100 + 2 + 2 * 8, y: 200 + 2 + 17, width: 9 * 8, height: 17),
+        ])
 }
 
 @Test func doubleWidthCharactersShiftTheColumnsAfterThem() {
@@ -52,10 +53,12 @@ private let padding = CGPoint(x: 2, y: 2)
     let screen = renderForTerminal(sampleMessages[3].1, width: 60)
     let quote = "whether it also shows up painted"
     let range = try #require(screen.range(of: quote))
-    let highlight = try #require(registry.capture(CaptureContext(
-        quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
-        appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "◑ Highlight anything app concept",
-        documentURL: "file:///tmp/project-a/")))
+    let highlight = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
+                appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "◑ Highlight anything app concept",
+                documentURL: "file:///tmp/project-a/")))
     #expect(highlight.precision == .message)
 
     // Later, at a different window width, with other text above it.
@@ -77,7 +80,9 @@ private let padding = CGPoint(x: 2, y: 2)
     let screen = "⏺ The quick brown\n  fox jumps over\n\n❯ next"
     let text = screen as NSString
     func point(column: CGFloat, row: CGFloat) -> CGPoint { CGPoint(x: 100 + 2 + column * 8, y: 200 + 2 + row * 17 + 8) }
-    func offset(_ column: CGFloat, _ row: CGFloat) -> Int? { grid.offset(at: point(column: column, row: row), in: screen, frame: frame, scale: 2, padding: padding) }
+    func offset(_ column: CGFloat, _ row: CGFloat) -> Int? {
+        grid.offset(at: point(column: column, row: row), in: screen, frame: frame, scale: 2, padding: padding)
+    }
     // Just right of the boundary before "quick" snaps to it; past the middle of the "q" snaps after it.
     #expect(offset(6.2, 0) == text.range(of: "quick").location)
     #expect(offset(6.7, 0) == text.range(of: "quick").location + 1)
@@ -113,7 +118,8 @@ private let padding = CGPoint(x: 2, y: 2)
     #expect(shrunk.id == saved.id && shrunk.createdAt == saved.createdAt)
     #expect(shrunk.quote == "painted on the original")
 
-    let grown = try #require(registry.resize(saved, to: try context("whether it also shows up painted on the original depends on whether the medium")))
+    let grown = try #require(
+        registry.resize(saved, to: try context("whether it also shows up painted on the original depends on whether the medium")))
     #expect(grown.id == saved.id)
     guard case .transcript(let view) = registry.resolve(grown) else {
         Issue.record("expected a transcript")
@@ -126,8 +132,10 @@ private let padding = CGPoint(x: 2, y: 2)
     let otherMessage = renderForTerminal(sampleMessages[1].1, width: 400)
     let range = try #require(otherMessage.range(of: "Capture is easy"))
     let elsewhere = CaptureContext(
-        quote: "Capture is easy", prefix: String(otherMessage[..<range.lowerBound].suffix(300)), suffix: String(otherMessage[range.upperBound...].prefix(300)),
-        appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "Highlight anything app concept", documentURL: "file:///tmp/project-a/")
+        quote: "Capture is easy", prefix: String(otherMessage[..<range.lowerBound].suffix(300)),
+        suffix: String(otherMessage[range.upperBound...].prefix(300)),
+        appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "Highlight anything app concept", documentURL: "file:///tmp/project-a/"
+    )
     #expect(registry.resize(saved, to: elsewhere) == nil)
 }
 
@@ -202,26 +210,34 @@ private let padding = CGPoint(x: 2, y: 2)
 
 @Test func terminalPaddingLookupIsLazyForOtherApps() {
     var lookedUpGhostty = false
-    let padding = PaintComputer.padding(for: "com.apple.Terminal", ghosttyPadding: {
-        lookedUpGhostty = true
-        return CGPoint(x: 12, y: 8)
-    }())
+    let padding = PaintComputer.padding(
+        for: "com.apple.Terminal",
+        ghosttyPadding: {
+            lookedUpGhostty = true
+            return CGPoint(x: 12, y: 8)
+        }())
     #expect(padding == .zero)
     #expect(!lookedUpGhostty)
 }
 
 @Test func lineRectanglesRefuseIncompleteRanges() {
-    let full = WindowReader.lineRectangles(for: TextSpan(0, 201), lineRange: { index in
-        NSRange(location: index, length: 1)
-    }, bounds: { index, _ in
-        CGRect(x: 0, y: index * 12, width: 8, height: 12)
-    })
+    let full = WindowReader.lineRectangles(
+        for: TextSpan(0, 201),
+        lineRange: { index in
+            NSRange(location: index, length: 1)
+        },
+        bounds: { index, _ in
+            CGRect(x: 0, y: index * 12, width: 8, height: 12)
+        })
     #expect(full == nil)
-    let withinLimit = WindowReader.lineRectangles(for: TextSpan(0, 200), lineRange: { index in
-        NSRange(location: index, length: 1)
-    }, bounds: { index, _ in
-        CGRect(x: 0, y: index * 12, width: 8, height: 12)
-    })
+    let withinLimit = WindowReader.lineRectangles(
+        for: TextSpan(0, 200),
+        lineRange: { index in
+            NSRange(location: index, length: 1)
+        },
+        bounds: { index, _ in
+            CGRect(x: 0, y: index * 12, width: 8, height: 12)
+        })
     #expect(withinLimit?.count == 200)
 }
 
@@ -234,13 +250,16 @@ private let padding = CGPoint(x: 2, y: 2)
 }
 
 @Test func logicalLineThatWrapsIsNotPaintedAsOneBox() {
-    let rects = WindowReader.lineRectangles(for: TextSpan(0, 10), lineRange: { _ in
-        NSRange(location: 0, length: 10)
-    }, bounds: { _, length in
-        length == 1
-            ? CGRect(x: 0, y: 0, width: 8, height: 12)
-            : CGRect(x: 0, y: 0, width: 64, height: 28)
-    })
+    let rects = WindowReader.lineRectangles(
+        for: TextSpan(0, 10),
+        lineRange: { _ in
+            NSRange(location: 0, length: 10)
+        },
+        bounds: { _, length in
+            length == 1
+                ? CGRect(x: 0, y: 0, width: 8, height: 12)
+                : CGRect(x: 0, y: 0, width: 64, height: 28)
+        })
     #expect(rects == nil)
 }
 
@@ -256,11 +275,14 @@ private let padding = CGPoint(x: 2, y: 2)
 }
 
 @Test func lineRangeMustContainRequestedIndex() {
-    let rects = WindowReader.lineRectangles(for: TextSpan(0, 4), lineRange: { _ in
-        NSRange(location: 1, length: 4)
-    }, bounds: { _, _ in
-        CGRect(x: 0, y: 0, width: 32, height: 12)
-    })
+    let rects = WindowReader.lineRectangles(
+        for: TextSpan(0, 4),
+        lineRange: { _ in
+            NSRange(location: 1, length: 4)
+        },
+        bounds: { _, _ in
+            CGRect(x: 0, y: 0, width: 32, height: 12)
+        })
     #expect(rects == nil)
 }
 
@@ -277,12 +299,15 @@ private let padding = CGPoint(x: 2, y: 2)
 
 @Test func singleUnitLinesReuseTheirBounds() {
     var calls = 0
-    let rects = WindowReader.lineRectangles(for: TextSpan(0, 3), lineRange: { index in
-        NSRange(location: index, length: 1)
-    }, bounds: { index, length in
-        calls += 1
-        return CGRect(x: 0, y: index * 12, width: length * 8, height: 12)
-    })
+    let rects = WindowReader.lineRectangles(
+        for: TextSpan(0, 3),
+        lineRange: { index in
+            NSRange(location: index, length: 1)
+        },
+        bounds: { index, length in
+            calls += 1
+            return CGRect(x: 0, y: index * 12, width: length * 8, height: 12)
+        })
     #expect(rects?.count == 3)
     #expect(calls == 3)
 }
@@ -293,29 +318,36 @@ private let padding = CGPoint(x: 2, y: 2)
         wholeElement
     }
     #expect(words.isEmpty)
-    let lines = WindowReader.lineRectangles(for: TextSpan(0, 5), lineRange: { _ in
-        NSRange(location: 0, length: 5)
-    }, bounds: { _, _ in wholeElement })
+    let lines = WindowReader.lineRectangles(
+        for: TextSpan(0, 5),
+        lineRange: { _ in
+            NSRange(location: 0, length: 5)
+        }, bounds: { _, _ in wholeElement })
     #expect(lines == nil)
 }
 
 @Test func nonfiniteTextBoundsAreRefused() {
     let bad = CGRect(x: 0, y: 0, width: CGFloat.infinity, height: 12)
     #expect(WindowReader.wordRows(range: TextSpan(0, 1), text: "x" as NSString) { _, _ in bad }.isEmpty)
-    let lines = WindowReader.lineRectangles(for: TextSpan(0, 1), lineRange: { _ in
-        NSRange(location: 0, length: 1)
-    }, bounds: { _, _ in bad })
+    let lines = WindowReader.lineRectangles(
+        for: TextSpan(0, 1),
+        lineRange: { _ in
+            NSRange(location: 0, length: 1)
+        }, bounds: { _, _ in bad })
     #expect(lines == nil)
 }
 
 @Test func lineBoundsUseWholeFirstCharacter() {
     let text = "😀ab" as NSString
-    let rects = WindowReader.lineRectangles(for: TextSpan(0, text.length), text: text, lineRange: { _ in
-        NSRange(location: 0, length: text.length)
-    }, bounds: { start, length in
-        if start == 0 && length == 1 { return nil }  // AX refuses half of the surrogate pair.
-        return CGRect(x: 0, y: 0, width: length * 8, height: 12)
-    })
+    let rects = WindowReader.lineRectangles(
+        for: TextSpan(0, text.length), text: text,
+        lineRange: { _ in
+            NSRange(location: 0, length: text.length)
+        },
+        bounds: { start, length in
+            if start == 0 && length == 1 { return nil }  // AX refuses half of the surrogate pair.
+            return CGRect(x: 0, y: 0, width: length * 8, height: 12)
+        })
     #expect(rects == [CGRect(x: 0, y: 0, width: text.length * 8, height: 12)])
 }
 
@@ -341,9 +373,11 @@ private let padding = CGPoint(x: 2, y: 2)
     let bounds: (Int, Int) -> CGRect? = { start, length in
         CGRect(x: start * 8, y: 0, width: length * 8, height: 12)
     }
-    let line = WindowReader.lineRectangles(for: TextSpan(0, text.length), text: text, lineRange: { _ in
-        NSRange(location: 0, length: text.length)
-    }, bounds: bounds)
+    let line = WindowReader.lineRectangles(
+        for: TextSpan(0, text.length), text: text,
+        lineRange: { _ in
+            NSRange(location: 0, length: text.length)
+        }, bounds: bounds)
     #expect(line == nil)
     #expect(WindowReader.singleLineRectangle(for: TextSpan(0, text.length), text: text, bounds: bounds) == nil)
 }
@@ -354,9 +388,11 @@ private let padding = CGPoint(x: 2, y: 2)
     let bounds: (Int, Int) -> CGRect? = { _, length in
         length == 1 ? CGRect(x: 0, y: 0, width: 8, height: 12) : rect
     }
-    let line = WindowReader.lineRectangles(for: TextSpan(0, text.length), text: text, lineRange: { _ in
-        NSRange(location: 0, length: text.length)
-    }, bounds: bounds)
+    let line = WindowReader.lineRectangles(
+        for: TextSpan(0, text.length), text: text,
+        lineRange: { _ in
+            NSRange(location: 0, length: text.length)
+        }, bounds: bounds)
     #expect(line == [rect])
     #expect(WindowReader.singleLineRectangle(for: TextSpan(0, text.length), text: text, bounds: bounds) == rect)
 }
@@ -378,8 +414,6 @@ private let padding = CGPoint(x: 2, y: 2)
     #expect(rect == nil)
     #expect(calls == 0)
 }
-
-
 
 /// Streamed terminal output pushes a painted passage up the screen unchanged. Finding it
 /// again must be a plain search, and must refuse when the same characters are on screen twice.
@@ -407,9 +441,11 @@ private let padding = CGPoint(x: 2, y: 2)
     let screen = renderForTerminal(sampleMessages[3].1, width: 400)
     let quote = "The highlight lives in your database, and whether"
     let range = try #require(screen.range(of: quote))
-    let highlight = try #require(registry.capture(CaptureContext(
-        quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
-        appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "✳ Old session name", documentURL: "file:///tmp/project-r/")))
+    let highlight = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
+                appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "✳ Old session name", documentURL: "file:///tmp/project-r/")))
     #expect(highlight.precision == .message)
 
     // The user renames the session; Claude Code records it in the session file and the window title follows.
@@ -417,10 +453,12 @@ private let padding = CGPoint(x: 2, y: 2)
     try handle.seekToEnd()
     try handle.write(contentsOf: Data("\n{\"type\":\"custom-title\",\"customTitle\":\"Renamed session\",\"sessionId\":\"sess-r\"}".utf8))
     try handle.close()
-    let renamed = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "✳ Renamed session", documentURL: "file:///tmp/project-r/", fragments: [screen])
+    let renamed = WindowSnapshot(
+        appBundleID: "com.mitchellh.ghostty", title: "✳ Renamed session", documentURL: "file:///tmp/project-r/", fragments: [screen])
     #expect(registry.paintMatches([highlight], in: renamed).count == 1)
     // A window showing some other session still gets nothing.
-    let other = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "✳ Something else", documentURL: "file:///tmp/project-r/", fragments: [screen])
+    let other = WindowSnapshot(
+        appBundleID: "com.mitchellh.ghostty", title: "✳ Something else", documentURL: "file:///tmp/project-r/", fragments: [screen])
     #expect(registry.paintMatches([highlight], in: other).isEmpty)
 }
 
@@ -445,17 +483,20 @@ private let padding = CGPoint(x: 2, y: 2)
 /// QA: pointing at text in a terminal whose process is unknown (command output, a plain shell)
 /// had no way to measure the window, so it could never be painted.
 @Test func aPointerInAWindowWithNoKnownProcessIsPlacedByTheFittingGrid() throws {
-    let pointer = try #require(ScreenTextAdapter.pointer(
-        quote: "error: build failed with three warnings", bundleID: "com.mitchellh.ghostty", appName: "Ghostty",
-        windowTitle: "zsh", processID: nil))
+    let pointer = try #require(
+        ScreenTextAdapter.pointer(
+            quote: "error: build failed with three warnings", bundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+            windowTitle: "zsh", processID: nil))
     let lines = ["$ make", "error: build failed with three warnings", "$ "]
     let screen = lines.joined(separator: "\n")
     let grid = TerminalGrid(columns: 40, rows: 3, pixelWidth: 40 * 16, pixelHeight: 3 * 34)
     let frame = CGRect(x: 10, y: 20, width: 40 * 8 + 4, height: 3 * 17 + 4)
-    let placed = try #require(PaintComputer.terminalGrid(for: screen, frame: frame, scale: 2, padding: CGPoint(x: 2, y: 2), processGrid: nil, among: [grid]))
+    let placed = try #require(
+        PaintComputer.terminalGrid(for: screen, frame: frame, scale: 2, padding: CGPoint(x: 2, y: 2), processGrid: nil, among: [grid]))
     let registry = AdapterRegistry.standard(
         claudeHome: FileManager.default.temporaryDirectory.appendingPathComponent("hl-no-claude"), messagesDatabase: nil, codexHome: noCodex)
-    let match = try #require(registry.paintMatches([pointer], in: WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "zsh", fragments: [screen])).first)
+    let match = try #require(
+        registry.paintMatches([pointer], in: WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "zsh", fragments: [screen])).first)
     let rects = placed.rectangles(for: match.range, in: screen, frame: frame, scale: 2, padding: CGPoint(x: 2, y: 2))
     #expect(rects == [CGRect(x: 10 + 2, y: 20 + 2 + 17, width: 39 * 8, height: 17)])
     // A process grid that does not fit the window (another window's) is not used.
@@ -474,11 +515,16 @@ private let padding = CGPoint(x: 2, y: 2)
     let screen = renderForTerminal(sampleMessages[3].1, width: 400)
     let quote = "The highlight lives in your database, and whether"
     let range = try #require(screen.range(of: quote))
-    let chat = try #require(registry.capture(CaptureContext(
-        quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
-        appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "✳ Highlight anything app concept", documentURL: "file:///tmp/project-w/")))
-    let pointer = try #require(ScreenTextAdapter.pointer(
-        quote: "error: build failed with three warnings", bundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "zsh", processID: nil))
+    let chat = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
+                appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "✳ Highlight anything app concept",
+                documentURL: "file:///tmp/project-w/")))
+    let pointer = try #require(
+        ScreenTextAdapter.pointer(
+            quote: "error: build failed with three warnings", bundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "zsh",
+            processID: nil))
     #expect(registry.couldAppear([chat], inWindowTitled: "◐ Highlight anything app concept", documentURL: nil))
     #expect(!registry.couldAppear([chat], inWindowTitled: "✳ LMAD projections chat", documentURL: "file:///tmp/elsewhere/"))
     // Same folder, other title: it may be the session's window with a hand-set title, so it is read
@@ -500,7 +546,8 @@ private let padding = CGPoint(x: 2, y: 2)
     let placement = PaintComputer.TerminalPlacement(
         grid: grid, frame: CGRect(x: 100, y: 200, width: 164, height: 72), scale: 2, padding: CGPoint(x: 2, y: 2),
         text: "abc def\n\n\n", windowTitle: "w", documentURL: nil, appBundleID: "com.mitchellh.ghostty", appName: "Ghostty")
-    let mark = PaintComputer.Mark(highlightID: "h", rects: [CGRect(x: 102, y: 202, width: 24, height: 17)], range: TextSpan(0, 3), terminal: placement)
+    let mark = PaintComputer.Mark(
+        highlightID: "h", rects: [CGRect(x: 102, y: 202, width: 24, height: 17)], range: TextSpan(0, 3), terminal: placement)
     let painting = PaintComputer.Painting(
         frame: CGRect(x: 90, y: 180, width: 200, height: 100), rects: mark.rects, matches: [], windowTitle: "w",
         fragmentLengths: [], windowID: 1, isFocused: false, processID: 1, marks: [mark], notes: [])
@@ -537,11 +584,15 @@ private let padding = CGPoint(x: 2, y: 2)
     let screen = renderForTerminal(sampleMessages[3].1, width: 400)
     let quote = "The highlight lives in your database, and whether"
     let range = try #require(screen.range(of: quote))
-    let highlight = try #require(registry.capture(CaptureContext(
-        quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
-        appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "documents for firsttrust", documentURL: "file:///tmp/project-d/")))
+    let highlight = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
+                appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "documents for firsttrust",
+                documentURL: "file:///tmp/project-d/")))
     #expect(highlight.precision == .message)
-    var window = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "documents for firsttrust", documentURL: "file:///tmp/project-d/", fragments: [screen])
+    var window = WindowSnapshot(
+        appBundleID: "com.mitchellh.ghostty", title: "documents for firsttrust", documentURL: "file:///tmp/project-d/", fragments: [screen])
     window.terminalDevice = "ttys005"
     #expect(registry.paintMatches([highlight], in: window).count == 1)
     window.terminalDevice = "ttys009"  // another terminal showing the same words

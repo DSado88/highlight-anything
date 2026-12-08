@@ -106,8 +106,9 @@ private func terminalContext(quote: String, title: String, cwd: String, screen: 
     let file = FileManager.default.temporaryDirectory.appendingPathComponent("hl-\(UUID().uuidString).txt")
     try "hello".write(to: file, atomically: true, encoding: .utf8)
     defer { try? FileManager.default.removeItem(at: file) }
-    let withFile = try #require(registry.capture(
-        CaptureContext(quote: "hello", appBundleID: "com.apple.TextEdit", appName: "TextEdit", documentURL: file.absoluteString)))
+    let withFile = try #require(
+        registry.capture(
+            CaptureContext(quote: "hello", appBundleID: "com.apple.TextEdit", appName: "TextEdit", documentURL: file.absoluteString)))
     #expect(withFile.precision == .document)
     guard case .openFile(let opened, _) = registry.resolve(withFile) else {
         Issue.record("expected a file")
@@ -201,7 +202,9 @@ private func terminalContext(quote: String, title: String, cwd: String, screen: 
     // Make the next write fail the way a full disk or a locked file would, after the delete.
     let setup = Process()
     setup.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
-    setup.arguments = [path.path, "CREATE TRIGGER refuse BEFORE INSERT ON highlights WHEN new.quote = 'grown' BEGIN SELECT RAISE(ABORT, 'refused'); END;"]
+    setup.arguments = [
+        path.path, "CREATE TRIGGER refuse BEFORE INSERT ON highlights WHEN new.quote = 'grown' BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+    ]
     try setup.run()
     setup.waitUntilExit()
     var grown = saved
@@ -236,9 +239,11 @@ private func terminalContext(quote: String, title: String, cwd: String, screen: 
 
 @Test func aPunctuationOnlyWebSelectionIsPageLevel() throws {
     let registry = AdapterRegistry.standard(claudeHome: nil, messagesDatabase: nil, codexHome: noCodex)
-    let highlight = try #require(registry.capture(CaptureContext(
-        quote: "),", prefix: "Some apps report nothing (none at all", suffix: " so we fall back.", appBundleID: "com.apple.Safari",
-        appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
+    let highlight = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: "),", prefix: "Some apps report nothing (none at all", suffix: " so we fall back.", appBundleID: "com.apple.Safari",
+                appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
     #expect(highlight.adapterID == "browser")
     #expect(highlight.precision == .document)
     guard case .openURL(let url, _) = registry.resolve(highlight) else {
@@ -265,11 +270,14 @@ private func terminalContext(quote: String, title: String, cwd: String, screen: 
     // 5000 newer highlights from another app.
     let fill = Process()
     fill.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
-    fill.arguments = [path.path, """
+    fill.arguments = [
+        path.path,
+        """
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5000)
         INSERT INTO highlights SELECT 'fill-' || i, 1800000000 + i, 'q', '', '', 'b.other', 'Other', 'W', NULL,
           'generic', 1, 'app', '{}' FROM n;
-        """]
+        """,
+    ]
     try fill.run()
     fill.waitUntilExit()
     let again = try capture(2, at: Date(timeIntervalSince1970: 1_900_000_000))
@@ -279,9 +287,11 @@ private func terminalContext(quote: String, title: String, cwd: String, screen: 
 @Test func aPunctuationOnlyWebHighlightIsRemovedBySelectingItAgain() throws {
     let registry = AdapterRegistry.standard(claudeHome: nil, messagesDatabase: nil, codexHome: noCodex)
     func capture() throws -> Highlight {
-        try #require(registry.capture(CaptureContext(
-            quote: "),", prefix: "Some apps report nothing (none at all", suffix: " so we fall back.", appBundleID: "com.apple.Safari",
-            appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
+        try #require(
+            registry.capture(
+                CaptureContext(
+                    quote: "),", prefix: "Some apps report nothing (none at all", suffix: " so we fall back.", appBundleID: "com.apple.Safari",
+                    appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
     }
     let saved = try capture()
     #expect(registry.reconcile(try capture(), existing: [saved]) == .removed(saved))

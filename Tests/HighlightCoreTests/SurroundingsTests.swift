@@ -43,14 +43,18 @@ private let screen = """
 @Test func shortTerminalSelectionIsPinnedToItsMessageOnceContextIsFound() throws {
     let fake = try FakeClaudeHome()
     defer { fake.remove() }
-    let message = "The most useful next step is yours: select a sentence in this chat and in a Safari page, press ⌘⇧H on each, and click them in the list."
-    try fake.addSession(id: "sess-a", cwd: "/tmp/project-a", title: "Highlight anything app concept", messages: [("assistant", message)] as [(String, String)])
+    let message =
+        "The most useful next step is yours: select a sentence in this chat and in a Safari page, press ⌘⇧H on each, and click them in the list."
+    try fake.addSession(
+        id: "sess-a", cwd: "/tmp/project-a", title: "Highlight anything app concept", messages: [("assistant", message)] as [(String, String)])
     let registry = AdapterRegistry.standard(claudeHome: fake.home, codexHome: noCodex)
     let quote = "s chat and in a Safari"
     let found = try #require(Surroundings.find(quote: quote, in: screen, reportedRange: NSRange(location: 0, length: 0)))
-    let highlight = try #require(registry.capture(CaptureContext(
-        quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
-        windowTitle: "◑ Highlight anything app concept", documentURL: "file:///tmp/project-a/")))
+    let highlight = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+                windowTitle: "◑ Highlight anything app concept", documentURL: "file:///tmp/project-a/")))
     #expect(highlight.precision == .message)
 }
 

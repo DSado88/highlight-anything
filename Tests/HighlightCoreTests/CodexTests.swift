@@ -4,21 +4,26 @@ import Testing
 @testable import HighlightCore
 
 /// A throwaway `~/.codex` holding one session file in Codex's own format.
-private func fakeCodexHome(id: String, cwd: String, messages: [(String, String)]) throws -> URL {
+func fakeCodexHome(id: String, cwd: String, messages: [(String, String)]) throws -> URL {
     let home = FileManager.default.temporaryDirectory.appendingPathComponent("hl-codex-\(UUID().uuidString)")
     let day = home.appendingPathComponent("sessions/2026/12/02")
     try FileManager.default.createDirectory(at: day, withIntermediateDirectories: true)
     func line(_ object: [String: Any]) throws -> String { String(decoding: try JSONSerialization.data(withJSONObject: object), as: UTF8.self) }
     var lines = [try line(["type": "session_meta", "payload": ["id": id, "cwd": cwd, "base_instructions": String(repeating: "x", count: 5000)]])]
     for (position, (role, text)) in messages.enumerated() {
-        lines.append(try line([
-            "type": "response_item", "timestamp": "2026-12-02T10:00:0\(position)Z",
-            "payload": ["type": "message", "role": role, "id": "msg_\(position)", "content": [["type": role == "user" ? "input_text" : "output_text", "text": text]]],
-        ]))
+        lines.append(
+            try line([
+                "type": "response_item", "timestamp": "2026-12-02T10:00:0\(position)Z",
+                "payload": [
+                    "type": "message", "role": role, "id": "msg_\(position)",
+                    "content": [["type": role == "user" ? "input_text" : "output_text", "text": text]],
+                ],
+            ]))
         // Noise that must be ignored: tool calls and reasoning sit between messages.
         lines.append(try line(["type": "response_item", "payload": ["type": "function_call_output", "output": "ignored \(text)"]]))
     }
-    try lines.joined(separator: "\n").write(to: day.appendingPathComponent("rollout-2026-12-02T10-00-00-\(id).jsonl"), atomically: true, encoding: .utf8)
+    try lines.joined(separator: "\n").write(
+        to: day.appendingPathComponent("rollout-2026-12-02T10-00-00-\(id).jsonl"), atomically: true, encoding: .utf8)
     try #"{"id":"\#(id)","thread_name":"Check gh connection","updated_at":"2026-12-02T10:00:00Z"}"#
         .write(to: home.appendingPathComponent("session_index.jsonl"), atomically: true, encoding: .utf8)
     return home
@@ -62,10 +67,12 @@ private func fakeCodexHome(id: String, cwd: String, messages: [(String, String)]
 
     // Editing works the same as for Claude Code.
     let moreRange = try #require(screen.range(of: "shows up painted on the original"))
-    let more = try #require(registry.capture(CaptureContext(
-        quote: "shows up painted on the original", prefix: String(screen[..<moreRange.lowerBound].suffix(200)),
-        suffix: String(screen[moreRange.upperBound...].prefix(200)), appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
-        windowTitle: "Check gh connection | project-c", documentURL: "file:///tmp/project-c/")))
+    let more = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: "shows up painted on the original", prefix: String(screen[..<moreRange.lowerBound].suffix(200)),
+                suffix: String(screen[moreRange.upperBound...].prefix(200)), appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+                windowTitle: "Check gh connection | project-c", documentURL: "file:///tmp/project-c/")))
     guard case .extended(let merged, _) = registry.reconcile(more, existing: [highlight]) else {
         Issue.record("expected an extension")
         return

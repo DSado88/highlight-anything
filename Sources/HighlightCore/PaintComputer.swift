@@ -57,7 +57,9 @@ public enum PaintComputer {
         if overlap.minY > rect.minY { pieces.append(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: overlap.minY - rect.minY)) }
         if overlap.maxY < rect.maxY { pieces.append(CGRect(x: rect.minX, y: overlap.maxY, width: rect.width, height: rect.maxY - overlap.maxY)) }
         if overlap.minX > rect.minX { pieces.append(CGRect(x: rect.minX, y: overlap.minY, width: overlap.minX - rect.minX, height: overlap.height)) }
-        if overlap.maxX < rect.maxX { pieces.append(CGRect(x: overlap.maxX, y: overlap.minY, width: rect.maxX - overlap.maxX, height: overlap.height)) }
+        if overlap.maxX < rect.maxX {
+            pieces.append(CGRect(x: overlap.maxX, y: overlap.minY, width: rect.maxX - overlap.maxX, height: overlap.height))
+        }
         return pieces
     }
 
@@ -244,15 +246,16 @@ public enum PaintComputer {
                         grids[key] = found
                     }
                     let screenText = reading.snapshot.fragments[match.fragmentIndex]
-                    guard let grid = terminalGrid(
-                        for: screenText, frame: frame, scale: scale(at: frame),
-                        padding: padding(for: reading.snapshot.appBundleID, ghosttyPadding: terminalPadding),
-                        processGrid: grids[key]??.grid,
-                        among: {
-                            // Every terminal's size is read only when it is needed, and once per pass.
-                            if openGrids == nil { openGrids = TerminalGrid.allOpen() }
-                            return openGrids ?? []
-                        }())
+                    guard
+                        let grid = terminalGrid(
+                            for: screenText, frame: frame, scale: scale(at: frame),
+                            padding: padding(for: reading.snapshot.appBundleID, ghosttyPadding: terminalPadding),
+                            processGrid: grids[key]??.grid,
+                            among: {
+                                // Every terminal's size is read only when it is needed, and once per pass.
+                                if openGrids == nil { openGrids = TerminalGrid.allOpen() }
+                                return openGrids ?? []
+                            }())
                     else {
                         notes.append("\(match.highlightID.prefix(8)): no terminal's grid fits this window")
                         continue
@@ -266,11 +269,14 @@ public enum PaintComputer {
                     mark.rects = placement.rectangles(for: match.range)
                     mark.terminal = placement
                     mark.placement = placement
-                    followed.append(Followed(highlightID: match.highlightID, element: element, range: match.range, text: placement.text, terminal: placement))
+                    followed.append(
+                        Followed(highlightID: match.highlightID, element: element, range: match.range, text: placement.text, terminal: placement))
                     if mark.rects.isEmpty {
                         let lines = placement.text.components(separatedBy: "\n")
                         let widest = lines.map { TerminalGrid.cells(of: $0).last.map { $0.column + $0.width } ?? 0 }.max() ?? 0
-                        notes.append("\(match.highlightID.prefix(8)): grid \(grid.columns)x\(grid.rows) cells, \(grid.pixelWidth)x\(grid.pixelHeight) px, scale \(placement.scale); screen text \(lines.count) rows, widest \(widest); frame \(Int(frame.width))x\(Int(frame.height))")
+                        notes.append(
+                            "\(match.highlightID.prefix(8)): grid \(grid.columns)x\(grid.rows) cells, \(grid.pixelWidth)x\(grid.pixelHeight) px, scale \(placement.scale); screen text \(lines.count) rows, widest \(widest); frame \(Int(frame.width))x\(Int(frame.height))"
+                        )
                     }
                 } else {
                     mark.rects = WindowReader.rectangles(for: match.range, in: element, text: reading.snapshot.fragments[match.fragmentIndex])
@@ -281,8 +287,10 @@ public enum PaintComputer {
                     }
                     if mark.rects.isEmpty {
                         let box = elementFrame(element)
-                        let place = box.map { reading.frame.intersects($0) ? "inside the window" : "outside the window (scrolled away)" } ?? "with no frame"
-                        notes.append("\(match.highlightID.prefix(8)): piece \(match.fragmentIndex) is \(place); the app gave no position for the range")
+                        let place =
+                            box.map { reading.frame.intersects($0) ? "inside the window" : "outside the window (scrolled away)" } ?? "with no frame"
+                        notes.append(
+                            "\(match.highlightID.prefix(8)): piece \(match.fragmentIndex) is \(place); the app gave no position for the range")
                     }
                     followed.append(
                         Followed(
@@ -535,7 +543,6 @@ public enum PaintComputer {
     }()
 }
 
-
 /// Editing a highlight where it is painted: from a point on screen to a place in its text, from a
 /// range of its text to rectangles, and from a range to what a capture of it would be. Each kind of
 /// window supplies its own; the painter edits them all the same way.
@@ -624,9 +631,10 @@ public struct ElementPlacement: MarkPlacement, @unchecked Sendable {
     }
 
     public func context(for range: TextSpan) -> CaptureContext? {
-        guard var context = CaptureContext.selecting(
-            range, in: text, appBundleID: snapshot.appBundleID, appName: appName, windowTitle: snapshot.title,
-            documentURL: snapshot.documentURL, webURL: snapshot.webURL)
+        guard
+            var context = CaptureContext.selecting(
+                range, in: text, appBundleID: snapshot.appBundleID, appName: appName, windowTitle: snapshot.title,
+                documentURL: snapshot.documentURL, webURL: snapshot.webURL)
         else { return nil }
         context.fragments = snapshot.fragments
         context.fragmentIndex = fragmentIndex

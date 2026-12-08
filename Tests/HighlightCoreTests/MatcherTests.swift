@@ -85,7 +85,8 @@ private func sections(_ messages: [(String, String)]) -> [TextSection] {
             let anchor = Anchors.anchorFromOffsets(raw, start: span.start, end: span.end, id: "t")
         else { continue }
         matched += 1
-        let sameLetters = Skeleton(anchor.exact, skipping: Skeleton.markdownLinkTargets(in: anchor.exact)).units == Skeleton(quote).units
+        let sameLetters =
+            Skeleton(anchor.exact, skipping: Skeleton.markdownLinkTargets(in: anchor.exact)).units == Skeleton(quote).units
             || Skeleton(anchor.exact).units == Skeleton(quote).units
         if anchor.sectionID != raw[index].id || anchor.endSectionID != nil || !sameLetters { wrong += 1 }
     }

@@ -115,9 +115,14 @@ final class Painter {
         }
         titles.changed = { [weak self] windowID, title in self?.titleChanged(windowID, title: title) }
         func global(_ mask: NSEvent.EventTypeMask, _ handler: @escaping @MainActor (NSEvent) -> Void) {
-            if let monitor = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { event in
-                Task { @MainActor in handler(event) }
-            }) { monitors.append(monitor) }
+            if let monitor = NSEvent.addGlobalMonitorForEvents(
+                matching: mask,
+                handler: { event in
+                    Task { @MainActor in handler(event) }
+                })
+            {
+                monitors.append(monitor)
+            }
         }
         global(.scrollWheel) { [weak self] _ in self?.scrolled() }
         global(.mouseMoved) { [weak self] _ in self?.mouseMoved() }
@@ -126,10 +131,15 @@ final class Painter {
             self?.restack()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) { self?.restack() }
         }
-        if let local = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved, handler: { [weak self] event in
-            Task { @MainActor in self?.mouseMoved() }
-            return event
-        }) { monitors.append(local) }
+        if let local = NSEvent.addLocalMonitorForEvents(
+            matching: .mouseMoved,
+            handler: { [weak self] event in
+                Task { @MainActor in self?.mouseMoved() }
+                return event
+            })
+        {
+            monitors.append(local)
+        }
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in

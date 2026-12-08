@@ -103,7 +103,8 @@ public struct MarkTracker: Sendable {
             let own = state.referenceRows.clamped(to: 0..<height)
             let unmoved = !own.isEmpty && rows(state.mark.columns, own).elementsEqual(reference[own])
             let current = unmoved ? reference : rows(state.mark.columns, 0..<height)
-            let result = unmoved
+            let result =
+                unmoved
                 ? StripShift.Result.unchanged
                 : StripShift.find(previous: reference, current: current, rows: state.referenceRows, expected: state.lastShift)
             if result != .lost { state.missedSince = nil }

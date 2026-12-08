@@ -24,7 +24,8 @@ public struct LibraryServer {
                 "protocolVersion": Self.protocolVersions.contains(asked) ? asked : Self.protocolVersions[0],
                 "capabilities": ["tools": [String: Any]()],
                 "serverInfo": ["name": "highlight-anything", "version": "0.1.0"],
-                "instructions": "The user's saved highlights: passages they marked in any Mac app (AI chats, Messages, email, terminals, web pages), with their notes. Search them to learn what the user found worth keeping.",
+                "instructions":
+                    "The user's saved highlights: passages they marked in any Mac app (AI chats, Messages, email, terminals, web pages), with their notes. Search them to learn what the user found worth keeping.",
             ]
         case "ping":
             reply["result"] = [String: Any]()
@@ -44,11 +45,15 @@ public struct LibraryServer {
         [
             "name": "search_highlights",
             "title": "Search highlights",
-            "description": "Search the user's saved highlights and their notes, newest first. With no query, returns the most recent. Each result has the quote, the user's note, the app and window it came from, and an id for get_highlight.",
+            "description":
+                "Search the user's saved highlights and their notes, newest first. With no query, returns the most recent. Each result has the quote, the user's note, the app and window it came from, and an id for get_highlight.",
             "inputSchema": [
                 "type": "object",
                 "properties": [
-                    "query": ["type": "string", "description": "Words to find in quotes, notes, app names, window titles or web addresses. The last word may be a prefix."],
+                    "query": [
+                        "type": "string",
+                        "description": "Words to find in quotes, notes, app names, window titles or web addresses. The last word may be a prefix.",
+                    ],
                     "app": ["type": "string", "description": "Only highlights from this app, by name (e.g. ChatGPT, Messages, Ghostty)."],
                     "has_note": ["type": "boolean", "description": "Only highlights the user wrote a note on."],
                     "limit": ["type": "integer", "description": "Most results to return (default 20, at most 200).", "minimum": 1, "maximum": 200],

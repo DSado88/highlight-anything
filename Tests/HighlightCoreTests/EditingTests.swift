@@ -6,11 +6,15 @@ import Testing
 // Editing by selection: pressing the hotkey on text that overlaps a saved highlight
 // extends it; pressing it on text inside a saved highlight removes it.
 
-private func terminalCapture(_ registry: AdapterRegistry, _ quote: String, screen: String, title: String = "Highlight anything app concept") throws -> Highlight {
+private func terminalCapture(_ registry: AdapterRegistry, _ quote: String, screen: String, title: String = "Highlight anything app concept") throws
+    -> Highlight
+{
     let range = try #require(screen.range(of: quote))
-    return try #require(registry.capture(CaptureContext(
-        quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
-        appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: title, documentURL: "file:///tmp/project-a/")))
+    return try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
+                appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: title, documentURL: "file:///tmp/project-a/")))
 }
 
 @Test func overlappingTerminalSelectionExtendsTheHighlight() throws {
@@ -67,7 +71,8 @@ private func terminalCapture(_ registry: AdapterRegistry, _ quote: String, scree
     let right = try terminalCapture(registry, "the medium lets you draw into it", screen: screen)
     #expect(registry.reconcile(right, existing: [left]) == .added(right))
 
-    let bridge = try terminalCapture(registry, "in your database, and whether it also shows up painted on the original depends on whether the medium lets you", screen: screen)
+    let bridge = try terminalCapture(
+        registry, "in your database, and whether it also shows up painted on the original depends on whether the medium lets you", screen: screen)
     guard case .extended(let merged, let absorbed) = registry.reconcile(bridge, existing: [left, right]) else {
         Issue.record("expected both highlights to be joined")
         return
@@ -99,7 +104,9 @@ private func terminalCapture(_ registry: AdapterRegistry, _ quote: String, scree
     #expect(merged.id == saved.id)
     let window = WindowSnapshot(appBundleID: MessagesAdapter.bundleID, title: "Sam", fragments: bubbles)
     let match = try #require(registry.paintMatches([merged], in: window).first)
-    #expect((bubbles[1] as NSString).substring(with: NSRange(location: match.range.start, length: match.range.end - match.range.start)) == "usual place at noon")
+    #expect(
+        (bubbles[1] as NSString).substring(with: NSRange(location: match.range.start, length: match.range.end - match.range.start))
+            == "usual place at noon")
 
     #expect(registry.reconcile(try capture("place", bubble: 1), existing: [saved]) == .removed(saved))
     let otherBubble = try capture("Thursday", bubble: 0)
@@ -152,9 +159,11 @@ private func terminalCapture(_ registry: AdapterRegistry, _ quote: String, scree
     func at(_ range: NSRange) throws -> Highlight {
         let quote = page.substring(with: range)
         let found = try #require(Surroundings.find(quote: quote, in: page as String, reportedRange: range))
-        return try #require(registry.capture(CaptureContext(
-            quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.apple.Safari",
-            appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
+        return try #require(
+            registry.capture(
+                CaptureContext(
+                    quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.apple.Safari",
+                    appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
     }
     let deck = page.range(of: "budget review deck with final numbers")
     let saved = try at(deck)
@@ -173,9 +182,11 @@ private func terminalCapture(_ registry: AdapterRegistry, _ quote: String, scree
     func at(_ quote: String) throws -> Highlight {
         let range = page.range(of: quote)
         let found = try #require(Surroundings.find(quote: quote, in: page as String, reportedRange: range))
-        return try #require(registry.capture(CaptureContext(
-            quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.apple.Safari",
-            appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
+        return try #require(
+            registry.capture(
+                CaptureContext(
+                    quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.apple.Safari",
+                    appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
     }
     let saved = try at("ties out for most accounts.")
     let new = try at("most accounts.\nThe four that remain")
@@ -198,9 +209,11 @@ private func terminalCapture(_ registry: AdapterRegistry, _ quote: String, scree
     func at(_ range: NSRange) throws -> Highlight {
         let quote = page.substring(with: range)
         let found = try #require(Surroundings.find(quote: quote, in: page as String, reportedRange: range))
-        return try #require(registry.capture(CaptureContext(
-            quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.apple.Safari",
-            appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
+        return try #require(
+            registry.capture(
+                CaptureContext(
+                    quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.apple.Safari",
+                    appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
     }
     // The second "budget review", in "the budget review deck".
     let saved = try at(NSRange(location: page.range(of: "budget review deck").location, length: 13))
@@ -211,14 +224,17 @@ private func terminalCapture(_ registry: AdapterRegistry, _ quote: String, scree
 @Test func aFarSelectionSharingAnEdgeDoesNotGrowAWebHighlight() throws {
     let registry = AdapterRegistry.standard(claudeHome: nil, messagesDatabase: nil, codexHome: noCodex)
     let filler = (0..<80).map { "filler\($0)" }.joined(separator: " ")
-    let page = ("We agreed it would reserve that highlight for later review. " + filler
+    let page =
+        ("We agreed it would reserve that highlight for later review. " + filler
         + " At the very end, highlight anything you like on this page.") as NSString
     func at(_ quote: String) throws -> Highlight {
         let range = page.range(of: quote)
         let found = try #require(Surroundings.find(quote: quote, in: page as String, reportedRange: range))
-        return try #require(registry.capture(CaptureContext(
-            quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.apple.Safari",
-            appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
+        return try #require(
+            registry.capture(
+                CaptureContext(
+                    quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.apple.Safari",
+                    appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
     }
     let saved = try at("it would reserve that highlight")
     let far = try at("highlight anything you like")
@@ -256,8 +272,12 @@ private func terminalCapture(_ registry: AdapterRegistry, _ quote: String, scree
     #expect(merged.quote == "Jumping back is the hard part, because every app")
     #expect(merged.prefix == first.prefix)
     #expect(merged.suffix == second.suffix)
-    #expect(registry.paintMatches([merged], in: WindowSnapshot(
-        appBundleID: "com.mitchellh.ghostty", title: "Highlight anything app concept", fragments: [screen])).count == 1)
+    #expect(
+        registry.paintMatches(
+            [merged],
+            in: WindowSnapshot(
+                appBundleID: "com.mitchellh.ghostty", title: "Highlight anything app concept", fragments: [screen])
+        ).count == 1)
 }
 
 @Test func growingAWebHighlightOnRepetitiveTextJoinsWhereTheSelectionsOverlap() throws {
@@ -266,9 +286,11 @@ private func terminalCapture(_ registry: AdapterRegistry, _ quote: String, scree
     func at(_ range: NSRange) throws -> Highlight {
         let quote = page.substring(with: range)
         let found = try #require(Surroundings.find(quote: quote, in: page as String, reportedRange: range))
-        return try #require(registry.capture(CaptureContext(
-            quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.apple.Safari",
-            appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
+        return try #require(
+            registry.capture(
+                CaptureContext(
+                    quote: quote, prefix: found.prefix, suffix: found.suffix, appBundleID: "com.apple.Safari",
+                    appName: "Safari", windowTitle: "Notes", webURL: "https://example.com/notes")))
     }
     let base = page.range(of: "The plan is fine.").location
     let saved = try at(NSRange(location: base + 3, length: 14))
@@ -286,7 +308,8 @@ private func terminalCapture(_ registry: AdapterRegistry, _ quote: String, scree
     let registry = AdapterRegistry.standard(
         claudeHome: FileManager.default.temporaryDirectory.appendingPathComponent("hl-no-claude"), messagesDatabase: nil, codexHome: noCodex)
     func capture(_ quote: String) throws -> Highlight {
-        try #require(registry.capture(CaptureContext(quote: quote, appBundleID: "com.apple.Safari", appName: "Safari", webURL: "https://example.com/a")))
+        try #require(
+            registry.capture(CaptureContext(quote: quote, appBundleID: "com.apple.Safari", appName: "Safari", webURL: "https://example.com/a")))
     }
     var newer = try capture("forty-two ships that winter")
     newer.color = .green

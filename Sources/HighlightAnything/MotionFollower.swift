@@ -83,8 +83,9 @@ final class MotionFollower {
         for painting in wanted {
             let windowID = painting.windowID
             // A window that changed size is streamed afresh at its new size.
-            if let stream = streams[windowID], abs(stream.capturedSize.width - painting.frame.width) > 1
-                || abs(stream.capturedSize.height - painting.frame.height) > 1
+            if let stream = streams[windowID],
+                abs(stream.capturedSize.width - painting.frame.width) > 1
+                    || abs(stream.capturedSize.height - painting.frame.height) > 1
             {
                 stop(windowID)
             }
@@ -164,16 +165,18 @@ final class MotionFollower {
             watch.pending = nil
             let mapping = FrameMapping(
                 window: CGRect(origin: .zero, size: watch.size), scale: frame.scale, width: frame.width, height: frame.height)
-            watch.tracker.place(pending.compactMap { mark in
-                mapping.pixels(of: mark.rects).map { MarkTracker.Mark(id: mark.id, rows: $0.rows, columns: $0.columns) }
-            })
+            watch.tracker.place(
+                pending.compactMap { mark in
+                    mapping.pixels(of: mark.rects).map { MarkTracker.Mark(id: mark.id, rows: $0.rows, columns: $0.columns) }
+                })
         }
         let update = watch.tracker.frame(now: frame.time, height: frame.height) { frame.rows(columns: $0, rows: $1) }
         guard update.changed else { return }
         watch.lastMotion = ProcessInfo.processInfo.systemUptime
-        report(Motion(
-            offsets: update.offsets.mapValues { CGFloat($0) / frame.scale },
-            hidden: Set(update.hidden.keys)))
+        report(
+            Motion(
+                offsets: update.offsets.mapValues { CGFloat($0) / frame.scale },
+                hidden: Set(update.hidden.keys)))
     }
 
     private func report(_ windowID: CGWindowID, _ motion: Motion) {

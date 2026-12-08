@@ -248,7 +248,8 @@ public struct AgentSessionAdapter: HighlightAdapter {
         // A highlight across messages is never grown, but the same selection (or one inside it,
         // across the same messages) still removes it.
         if freshAnchor.endSectionID != nil || keptAnchor.endSectionID != nil {
-            let inside = freshAnchor.endSectionID == keptAnchor.endSectionID
+            let inside =
+                freshAnchor.endSectionID == keptAnchor.endSectionID
                 && freshAnchor.start >= keptAnchor.start && freshAnchor.end <= keptAnchor.end
             return inside ? .removes : .unrelated
         }
@@ -332,9 +333,12 @@ public struct AgentSessionAdapter: HighlightAdapter {
             let named = titles.contains(where: { $0.count >= 4 && window.title.contains($0) })
             // Asked only when the title did not decide it: finding a session's terminal is the
             // costliest thing painting does, so its answer is also kept for a moment.
-            guard named || window.terminalDevice.map({ device in
-                device == devices.value(for: locator.sessionID) { source.terminalDevice(sessionID: locator.sessionID) }
-            }) == true else { return nil }
+            guard
+                named
+                    || window.terminalDevice.map({ device in
+                        device == devices.value(for: locator.sessionID) { source.terminalDevice(sessionID: locator.sessionID) }
+                    }) == true
+            else { return nil }
         } else {
             // No title to go by: the window must at least be in the session's folder, and the
             // passage must be found with its surroundings (checked below by the matcher).

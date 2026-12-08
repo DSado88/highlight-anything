@@ -156,21 +156,26 @@ public struct MessagesAdapter: HighlightAdapter {
         // Score each place by how much of the captured context agrees; refuse a tie.
         let quoteLength = (context.quote as NSString).length
         let scored = places.map {
-            ($0, UTF16Search.commonSuffix(bubble, endingAt: $0, context.prefix as NSString)
-                + UTF16Search.commonPrefix(bubble, startingAt: $0 + quoteLength, context.suffix as NSString))
+            (
+                $0,
+                UTF16Search.commonSuffix(bubble, endingAt: $0, context.prefix as NSString)
+                    + UTF16Search.commonPrefix(bubble, startingAt: $0 + quoteLength, context.suffix as NSString)
+            )
         }
         let best = scored.map(\.1).max() ?? 0
         let winners = scored.filter { $0.1 == best }
-        guard let start = places.count == 1
-            ? places[0]
-            : (best > 0 && winners.count == 1 ? winners[0].0 : nil)
+        guard
+            let start = places.count == 1
+                ? places[0]
+                : (best > 0 && winners.count == 1 ? winners[0].0 : nil)
         else { return nil }
         let locator = MessagesLocator(
             conversation: context.windowTitle, bubble: bubble as String,
             previousBubble: index > 0 ? fragments[index - 1] : nil,
             nextBubble: index + 1 < fragments.count ? fragments[index + 1] : nil,
             start: start, end: start + (context.quote as NSString).length,
-            guid: guid(for: bubble as String, previous: index > 0 ? fragments[index - 1] : nil,
+            guid: guid(
+                for: bubble as String, previous: index > 0 ? fragments[index - 1] : nil,
                 next: index + 1 < fragments.count ? fragments[index + 1] : nil))
         return Claim(precision: .message, encoding: locator)
     }

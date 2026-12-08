@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  swift:
+    name: Tests, adapter contract, architecture lint, format
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Swift version
+        run: swift --version
+      - name: Format (swift format lint --strict)
+        run: swift format lint --strict -r Sources Tests
+      - name: Architecture baseline never grows
+        if: github.event_name == 'pull_request'
+        run: scripts/check-architecture-baseline.sh "origin/${{ github.base_ref }}"
+      - name: Tests (includes the adapter contract and the architecture lint)
+        run: swift test
+      - name: Build release
+        run: swift build -c release
+
+  extension:
+    name: Chrome extension end to end
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build hl
+        run: |
+          swift build -c release --product hl
+          mkdir -p build && cp .build/release/hl build/hl
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        working-directory: extension
+        run: |
+          npm ci
+          npx playwright install chromium
+      - name: Test
+        working-directory: extension
+        run: npm test

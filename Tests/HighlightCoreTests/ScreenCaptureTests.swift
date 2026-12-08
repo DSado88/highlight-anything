@@ -22,9 +22,11 @@ import Testing
 
 @Test func terminalCaptureFindsTheScreenWithThePassage() {
     let screens = [
-        ScreenCapture.TerminalScreen(appBundleID: "com.apple.Terminal", appName: "Terminal",
+        ScreenCapture.TerminalScreen(
+            appBundleID: "com.apple.Terminal", appName: "Terminal",
             title: "Project", documentURL: nil, text: "other output"),
-        ScreenCapture.TerminalScreen(appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+        ScreenCapture.TerminalScreen(
+            appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
             title: "Project", documentURL: nil, text: "the requested passage"),
     ]
     let context = ScreenCapture.TerminalScreen.captureContext(
@@ -34,13 +36,16 @@ import Testing
 
 @Test func terminalCaptureRefusesTwoMatchingWindows() {
     let screens = [
-        ScreenCapture.TerminalScreen(appBundleID: "com.apple.Terminal", appName: "Terminal",
+        ScreenCapture.TerminalScreen(
+            appBundleID: "com.apple.Terminal", appName: "Terminal",
             title: "Project", documentURL: nil, text: "selected passage"),
-        ScreenCapture.TerminalScreen(appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+        ScreenCapture.TerminalScreen(
+            appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
             title: "Project", documentURL: nil, text: "selected passage"),
     ]
-    #expect(ScreenCapture.TerminalScreen.captureContext(
-        in: screens, titleContaining: "Project", quote: "selected passage") == nil)
+    #expect(
+        ScreenCapture.TerminalScreen.captureContext(
+            in: screens, titleContaining: "Project", quote: "selected passage") == nil)
 }
 
 @Test func contextFillerUsesRichestNearbyValue() {
@@ -61,10 +66,12 @@ import Testing
     let repeatedPrefix = String(repeating: "a", count: 300)
     let document = repeatedPrefix + "selected after one " + repeatedPrefix + "selected after two"
     var context = CaptureContext(quote: "selected", appBundleID: "example.app", appName: "Example")
-    ScreenCapture.fillContext(&context, from: [
-        repeatedPrefix + "selected",
-        String(repeating: "a", count: 64) + "selected after one",
-    ])
+    ScreenCapture.fillContext(
+        &context,
+        from: [
+            repeatedPrefix + "selected",
+            String(repeating: "a", count: 64) + "selected after one",
+        ])
     let locator = RenderedTextLocator(sections: [TextSection(id: "document", text: document)])
     if case .found = locator.locate(quote: context.quote, prefix: context.prefix, suffix: context.suffix) {
         #expect(context.suffix == " after one")
@@ -75,13 +82,16 @@ import Testing
 
 @Test func terminalCaptureCountsRepeatedQuoteInAnotherWindow() {
     let screens = [
-        ScreenCapture.TerminalScreen(appBundleID: "com.apple.Terminal", appName: "Terminal",
+        ScreenCapture.TerminalScreen(
+            appBundleID: "com.apple.Terminal", appName: "Terminal",
             title: "Project", documentURL: nil, text: "selected passage"),
-        ScreenCapture.TerminalScreen(appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+        ScreenCapture.TerminalScreen(
+            appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
             title: "Project", documentURL: nil, text: "selected passage and selected passage"),
     ]
-    #expect(ScreenCapture.TerminalScreen.captureContext(
-        in: screens, titleContaining: "Project", quote: "selected passage") == nil)
+    #expect(
+        ScreenCapture.TerminalScreen.captureContext(
+            in: screens, titleContaining: "Project", quote: "selected passage") == nil)
 }
 
 /// QA (review): when the focused pane held the quote twice, the surrounding text was taken from

@@ -18,7 +18,9 @@ private func registry() -> AdapterRegistry {
         claudeHome: FileManager.default.temporaryDirectory.appendingPathComponent("hl-no-claude"), messagesDatabase: nil, codexHome: noCodex)
 }
 
-private func capture(_ quote: String, runs: [String], bundle: String = "com.microsoft.Outlook", url: String? = nil, title: String = "Inbox") throws -> Highlight {
+private func capture(_ quote: String, runs: [String], bundle: String = "com.microsoft.Outlook", url: String? = nil, title: String = "Inbox") throws
+    -> Highlight
+{
     var context = CaptureContext(quote: quote, appBundleID: bundle, appName: "App", windowTitle: title, webURL: url)
     context.fragments = runs
     let joined = runs.joined(separator: "\n")
@@ -29,7 +31,8 @@ private func capture(_ quote: String, runs: [String], bundle: String = "com.micr
 }
 
 private func painted(_ matches: [PaintMatch], in runs: [String]) -> String {
-    matches.map { (runs[$0.fragmentIndex] as NSString).substring(with: NSRange(location: $0.range.start, length: $0.range.end - $0.range.start)) }.joined()
+    matches.map { (runs[$0.fragmentIndex] as NSString).substring(with: NSRange(location: $0.range.start, length: $0.range.end - $0.range.start)) }
+        .joined()
 }
 
 @Test func aHighlightAcrossSeveralRunsIsPaintedInEachOfThem() throws {
@@ -38,10 +41,12 @@ private func painted(_ matches: [PaintMatch], in runs: [String]) -> String {
     #expect(highlight.adapterID == "document")
 
     // Later the same email is shown with its runs split differently and a banner above it.
-    let later = ["External sender", "Quarterly package", "Julie Chen", "Hi David,",
+    let later = [
+        "External sender", "Quarterly package", "Julie Chen", "Hi David,",
         "The reconciliation ties out for 262 of 266 accounts, and the four that remain are all ", "timing",
         " differences", " on intercompany transfers that clear in the first week of July.",
-        "I will send the corrected schedule once Nancy confirms the cutoff."]
+        "I will send the corrected schedule once Nancy confirms the cutoff.",
+    ]
     let window = WindowSnapshot(appBundleID: "com.microsoft.Outlook", title: "Sent Items", fragments: later)
     let matches = registry().paintMatches([highlight], in: window)
     #expect(matches.map(\.fragmentIndex) == [4, 5, 6, 7])
@@ -57,7 +62,8 @@ private func painted(_ matches: [PaintMatch], in runs: [String]) -> String {
     // Same text in another app is another place.
     #expect(registry().paintMatches([highlight], in: WindowSnapshot(appBundleID: "com.microsoft.teams2", title: "Inbox", fragments: email)).isEmpty)
     // And it is still found in its own email.
-    #expect(registry().paintMatches([highlight], in: WindowSnapshot(appBundleID: "com.microsoft.Outlook", title: "Inbox", fragments: email)).count == 1)
+    #expect(
+        registry().paintMatches([highlight], in: WindowSnapshot(appBundleID: "com.microsoft.Outlook", title: "Inbox", fragments: email)).count == 1)
 }
 
 @Test func withoutSurroundingsThereIsNoIdentitySoNothingIsAnchored() throws {
@@ -85,19 +91,25 @@ private func painted(_ matches: [PaintMatch], in runs: [String]) -> String {
 
 @Test func documentHighlightsExtendAndRemove() throws {
     let saved = try capture("four that remain are all timing differences", runs: email)
-    guard case .extended(let merged, _) = registry().reconcile(try capture("timing differences on intercompany transfers", runs: email), existing: [saved]) else {
+    guard
+        case .extended(let merged, _) = registry().reconcile(
+            try capture("timing differences on intercompany transfers", runs: email), existing: [saved])
+    else {
         Issue.record("expected an extension")
         return
     }
     #expect(merged.id == saved.id)
     #expect(merged.quote == "four that remain are all timing differences on intercompany transfers")
     let window = WindowSnapshot(appBundleID: "com.microsoft.Outlook", title: "Inbox", fragments: email)
-    #expect(painted(registry().paintMatches([merged], in: window), in: email) == "four that remain are all timing differences on intercompany transfers")
+    #expect(
+        painted(registry().paintMatches([merged], in: window), in: email) == "four that remain are all timing differences on intercompany transfers")
     #expect(registry().reconcile(try capture("remain are all", runs: email), existing: [saved]) == .removed(saved))
 }
 
 @Test func selectingSameWordsBesideAHighlightDoesNotRemoveIt() throws {
-    let runs = ["Weekly notes", "The budget review moved to Friday, so please prepare the budget review deck with final numbers for the board.", "Thanks"]
+    let runs = [
+        "Weekly notes", "The budget review moved to Friday, so please prepare the budget review deck with final numbers for the board.", "Thanks",
+    ]
     let joined = runs.joined(separator: "\n") as NSString
     func at(_ quote: String, _ range: NSRange) throws -> Highlight {
         var context = CaptureContext(quote: quote, appBundleID: "com.microsoft.Outlook", appName: "Outlook", windowTitle: "Inbox")

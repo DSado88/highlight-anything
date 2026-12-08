@@ -40,7 +40,9 @@ private func mark(_ quote: String, author: Author, color: MarkColor = .yellow, e
     // The table exactly as the first version created it, with one saved highlight.
     let setup = Process()
     setup.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
-    setup.arguments = [path.path, """
+    setup.arguments = [
+        path.path,
+        """
         CREATE TABLE highlights(
           id TEXT PRIMARY KEY, created_at REAL NOT NULL, quote TEXT NOT NULL,
           prefix TEXT NOT NULL, suffix TEXT NOT NULL, app_bundle_id TEXT NOT NULL,
@@ -48,7 +50,8 @@ private func mark(_ quote: String, author: Author, color: MarkColor = .yellow, e
           adapter_id TEXT NOT NULL, adapter_version INTEGER NOT NULL,
           precision TEXT NOT NULL, locator TEXT NOT NULL);
         INSERT INTO highlights VALUES ('OLD-1', 1800000000, 'kept from before', '', '', 'b', 'App', 'W', NULL, 'generic', 1, 'app', '{}');
-        """]
+        """,
+    ]
     try setup.run()
     setup.waitUntilExit()
     let store = try HighlightStore(path: path)
@@ -94,7 +97,8 @@ private func mark(_ quote: String, author: Author, color: MarkColor = .yellow, e
     let registry = AdapterRegistry.standard(
         claudeHome: FileManager.default.temporaryDirectory.appendingPathComponent("hl-no-claude"), messagesDatabase: nil, codexHome: noCodex)
     func capture(_ quote: String) throws -> Highlight {
-        try #require(registry.capture(CaptureContext(quote: quote, appBundleID: "com.apple.Safari", appName: "Safari", webURL: "https://example.com/a")))
+        try #require(
+            registry.capture(CaptureContext(quote: quote, appBundleID: "com.apple.Safari", appName: "Safari", webURL: "https://example.com/a")))
     }
     var pointer = try capture("logged forty-two ships that winter")
     // A whole-second time, so the comparison below is not thrown by rounding in the stored time.
@@ -128,9 +132,10 @@ private func registryForPointers() -> AdapterRegistry {
 }
 
 @Test func aPointerWaitsForItsTextAndPaintsItWhereverItWraps() throws {
-    let pointer = try #require(ScreenTextAdapter.pointer(
-        quote: "the risky part is the database migration", bundleID: "com.mitchellh.ghostty", appName: "Ghostty",
-        windowTitle: "Highlight anything app concept", processID: nil))
+    let pointer = try #require(
+        ScreenTextAdapter.pointer(
+            quote: "the risky part is the database migration", bundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+            windowTitle: "Highlight anything app concept", processID: nil))
     let registry = registryForPointers()
     func window(_ text: String, title: String = "◑ Highlight anything app concept") -> WindowSnapshot {
         WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: title, fragments: [text])
@@ -149,8 +154,11 @@ private func registryForPointers() -> AdapterRegistry {
 
 @Test func aPointerByTextAloneMustBeLongEnoughToBeDistinctive() {
     #expect(ScreenTextAdapter.pointer(quote: "the cache", bundleID: "b", appName: "A", windowTitle: "W", processID: nil) == nil)
-    #expect(ScreenTextAdapter.pointer(quote: "the cache is rebuilt on every launch", bundleID: "b", appName: "A", windowTitle: "W", processID: nil) != nil)
-    #expect(ScreenTextAdapter.pointer(quote: "the cache is rebuilt on every launch", bundleID: "b", appName: "A", windowTitle: "", processID: nil) == nil)
+    #expect(
+        ScreenTextAdapter.pointer(quote: "the cache is rebuilt on every launch", bundleID: "b", appName: "A", windowTitle: "W", processID: nil) != nil
+    )
+    #expect(
+        ScreenTextAdapter.pointer(quote: "the cache is rebuilt on every launch", bundleID: "b", appName: "A", windowTitle: "", processID: nil) == nil)
 }
 
 @Test func theTerminalOfAnAgentIsFoundThroughItsParents() {
@@ -165,8 +173,10 @@ private func registryForPointers() -> AdapterRegistry {
 /// Foundation, so no terminal window ever matched.
 @Test func noTitleMeansAnyWindowWhenFindingTerminalText() throws {
     let screens = [
-        ScreenCapture.TerminalScreen(appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", title: "one", documentURL: nil, text: "alpha beta gamma delta"),
-        ScreenCapture.TerminalScreen(appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", title: "two", documentURL: nil, text: "epsilon zeta eta theta"),
+        ScreenCapture.TerminalScreen(
+            appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", title: "one", documentURL: nil, text: "alpha beta gamma delta"),
+        ScreenCapture.TerminalScreen(
+            appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", title: "two", documentURL: nil, text: "epsilon zeta eta theta"),
     ]
     let context = try #require(ScreenCapture.TerminalScreen.captureContext(in: screens, titleContaining: "", quote: "zeta eta"))
     #expect(context.windowTitle == "two")
@@ -230,21 +240,25 @@ private func registryForPointers() -> AdapterRegistry {
         ("⠧ Check gh connection | bala-hub", "Check gh connection | bala-hub"),
         ("documents for firsttrust", "documents for firsttrust"),
     ] {
-        let highlight = try #require(registry.capture(CaptureContext(
-            quote: "some selected words", appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: title)))
+        let highlight = try #require(
+            registry.capture(
+                CaptureContext(
+                    quote: "some selected words", appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: title)))
         #expect(highlight.windowTitle == expected)
     }
     // Other apps' titles are left as they are.
-    let mail = try #require(registry.capture(CaptureContext(quote: "words", appBundleID: "com.apple.mail", appName: "Mail", windowTitle: "✳ Starred")))
+    let mail = try #require(
+        registry.capture(CaptureContext(quote: "words", appBundleID: "com.apple.mail", appName: "Mail", windowTitle: "✳ Starred")))
     #expect(mail.windowTitle == "✳ Starred")
 }
 
 /// QA: a pointer placed on text in one terminal was also painted in any other window with the same
 /// title (every plain shell is "zsh") that happened to show the same words.
 @Test func aPointerOnScreenTextStaysInTheWindowItWasPlacedIn() throws {
-    var pointer = try #require(ScreenTextAdapter.pointer(
-        quote: "error: build failed with three warnings", bundleID: "com.mitchellh.ghostty", appName: "Ghostty",
-        windowTitle: "zsh", processID: nil, windowID: 4242))
+    var pointer = try #require(
+        ScreenTextAdapter.pointer(
+            quote: "error: build failed with three warnings", bundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+            windowTitle: "zsh", processID: nil, windowID: 4242))
     let registry = registryForPointers()
     let screen = "$ make\nerror: build failed with three warnings\n$ "
     var here = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "zsh", fragments: [screen])
@@ -254,18 +268,20 @@ private func registryForPointers() -> AdapterRegistry {
     #expect(registry.paintMatches([pointer], in: here).count == 1)
     #expect(registry.paintMatches([pointer], in: there).isEmpty)
     // A pending pointer, made before its window is known, still goes by title alone.
-    pointer = try #require(ScreenTextAdapter.pointer(
-        quote: "error: build failed with three warnings", bundleID: "com.mitchellh.ghostty", appName: "Ghostty",
-        windowTitle: "zsh", processID: nil))
+    pointer = try #require(
+        ScreenTextAdapter.pointer(
+            quote: "error: build failed with three warnings", bundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+            windowTitle: "zsh", processID: nil))
     #expect(registry.paintMatches([pointer], in: there).count == 1)
 }
 
 /// QA (review): a pointer pinned to its window still required the window's title to match, so it
 /// vanished when the title changed (a shell showing its current command, a session renamed).
 @Test func aPointerPinnedToItsWindowSurvivesATitleChange() throws {
-    let pointer = try #require(ScreenTextAdapter.pointer(
-        quote: "error: build failed with three warnings", bundleID: "com.mitchellh.ghostty", appName: "Ghostty",
-        windowTitle: "zsh", processID: nil, windowID: 4242))
+    let pointer = try #require(
+        ScreenTextAdapter.pointer(
+            quote: "error: build failed with three warnings", bundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+            windowTitle: "zsh", processID: nil, windowID: 4242))
     let registry = registryForPointers()
     var renamed = WindowSnapshot(
         appBundleID: "com.mitchellh.ghostty", title: "make test", fragments: ["$ make\nerror: build failed with three warnings\n$ "])

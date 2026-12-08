@@ -1,0 +1,22 @@
+{
+  "adapter-type-outside-adapters": {
+    "Sources/HighlightAnything/Painter.swift": 1,
+    "Sources/HighlightAnything/TitleWatcher.swift": 1,
+    "Sources/HighlightAnything/Views.swift": 1,
+    "Sources/HighlightCore/BrowserBridge.swift": 5,
+    "Sources/HighlightCore/Models.swift": 2,
+    "Sources/HighlightCore/PaintComputer.swift": 1,
+    "Sources/HighlightCore/RestTracker.swift": 2,
+    "Sources/HighlightCore/Reveal.swift": 2,
+    "Sources/HighlightCore/ScreenCapture.swift": 6,
+    "Sources/HighlightCore/WindowReader.swift": 5,
+    "Sources/hl/main.swift": 11
+  },
+  "bundle-id-outside-adapters": {
+    "Sources/HighlightAnything/Views.swift": 1,
+    "Sources/HighlightCore/PaintComputer.swift": 1,
+    "Sources/HighlightCore/ScreenCapture.swift": 3,
+    "Sources/HighlightCore/WindowReader.swift": 1,
+    "Sources/hl/main.swift": 1
+  }
+}

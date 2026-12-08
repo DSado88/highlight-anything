@@ -14,7 +14,8 @@ enum TextAnchoring {
         if needsContext {
             // How much surrounding text was saved, and how much of it is here. A highlight saved
             // with almost nothing around it cannot be told from the same words somewhere else.
-            let available = min(RenderedTextLocator.contextUnits, Skeleton(highlight.prefix).units.count)
+            let available =
+                min(RenderedTextLocator.contextUnits, Skeleton(highlight.prefix).units.count)
                 + min(RenderedTextLocator.contextUnits, Skeleton(highlight.suffix).units.count)
             guard available >= minimumContext, score >= min(strongContext, available) else { return [] }
         }

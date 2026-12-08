@@ -28,9 +28,10 @@ private let email = [
 private func documentContext(_ quote: String, runs: [String] = email, title: String = "Inbox") throws -> CaptureContext {
     let index = try #require(runs.firstIndex { $0.contains(quote) })
     let range = (runs[index] as NSString).range(of: quote)
-    var context = try #require(CaptureContext.selecting(
-        TextSpan(range.location, NSMaxRange(range)), in: runs[index], appBundleID: "com.microsoft.Outlook", appName: "Outlook",
-        windowTitle: title))
+    var context = try #require(
+        CaptureContext.selecting(
+            TextSpan(range.location, NSMaxRange(range)), in: runs[index], appBundleID: "com.microsoft.Outlook", appName: "Outlook",
+            windowTitle: title))
     let joined = runs.joined(separator: "\n")
     let found = try #require(Surroundings.find(quote: quote, in: joined, reportedRange: nil))
     context.prefix = found.prefix
@@ -60,9 +61,10 @@ private func documentContext(_ quote: String, runs: [String] = email, title: Str
     let bubbles = ["See you at the usual place at noon tomorrow", "sounds good, bring the notes", "will do"]
     func context(_ quote: String, bubble index: Int) throws -> CaptureContext {
         let range = (bubbles[index] as NSString).range(of: quote)
-        var context = try #require(CaptureContext.selecting(
-            TextSpan(range.location, NSMaxRange(range)), in: bubbles[index], appBundleID: MessagesAdapter.bundleID, appName: "Messages",
-            windowTitle: "Sam"))
+        var context = try #require(
+            CaptureContext.selecting(
+                TextSpan(range.location, NSMaxRange(range)), in: bubbles[index], appBundleID: MessagesAdapter.bundleID, appName: "Messages",
+                windowTitle: "Sam"))
         context.fragments = bubbles
         context.fragmentIndex = index
         return context
@@ -82,9 +84,10 @@ private func documentContext(_ quote: String, runs: [String] = email, title: Str
     let screen = renderForTerminal(sampleMessages[3].1, width: 400)
     func context(_ quote: String) throws -> CaptureContext {
         let range = (screen as NSString).range(of: quote)
-        return try #require(CaptureContext.selecting(
-            TextSpan(range.location, NSMaxRange(range)), in: screen, appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
-            windowTitle: "Highlight anything app concept", documentURL: "file:///tmp/project-a/"))
+        return try #require(
+            CaptureContext.selecting(
+                TextSpan(range.location, NSMaxRange(range)), in: screen, appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+                windowTitle: "Highlight anything app concept", documentURL: "file:///tmp/project-a/"))
     }
     let saved = dressed(try #require(registry.capture(try context("shows up painted on the original depends"))))
     let resized = try #require(registry.resize(saved, to: try context("painted on the original")))

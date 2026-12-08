@@ -18,10 +18,11 @@ enum ProcessFiles {
 
     static func holders(ofFilesUnder folder: String) -> [Holder] {
         // The kernel reports real paths, so a folder reached through a symlink must be resolved first.
-        let directory = realpath(folder, nil).map { pointer -> String in
-            defer { free(pointer) }
-            return String(cString: pointer)
-        } ?? folder
+        let directory =
+            realpath(folder, nil).map { pointer -> String in
+                defer { free(pointer) }
+                return String(cString: pointer)
+            } ?? folder
         // Match whole folder names: "sessions" must not take in "sessions-old".
         let under = directory.hasSuffix("/") ? directory : directory + "/"
         var count = proc_listallpids(nil, 0)

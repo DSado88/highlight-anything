@@ -1,4 +1,5 @@
 import Testing
+
 @testable import HighlightCore
 
 /// A frame as rows of pixels: 0 is a blank row, any other number a row of distinct text pixels.

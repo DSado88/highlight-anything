@@ -172,9 +172,10 @@ public enum ScreenCapture {
             if let window { nearbyTexts += textAreaValues(under: window) }
             fillContext(&context, from: nearbyTexts, contextLength: contextLength)
         }
-        log("capture app=\(context.appBundleID) route=\(route) quote=\((context.quote as NSString).length) "
-            + "nearbyTexts=\(nearbyTexts.map { ($0 as NSString).length }) "
-            + "context=\((context.prefix as NSString).length)+\((context.suffix as NSString).length)")
+        log(
+            "capture app=\(context.appBundleID) route=\(route) quote=\((context.quote as NSString).length) "
+                + "nearbyTexts=\(nearbyTexts.map { ($0 as NSString).length }) "
+                + "context=\((context.prefix as NSString).length)+\((context.suffix as NSString).length)")
         guard !context.quote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw Failure.nothingSelected(app: name)
         }
@@ -195,7 +196,8 @@ public enum ScreenCapture {
                 quote: context.quote, in: text, reportedRange: nil, contextLength: contextLength)
             {
                 guard !found.prefix.isEmpty || !found.suffix.isEmpty else { continue }
-                let score = min(RenderedTextLocator.contextUnits, Skeleton(found.prefix).units.count)
+                let score =
+                    min(RenderedTextLocator.contextUnits, Skeleton(found.prefix).units.count)
                     + min(RenderedTextLocator.contextUnits, Skeleton(found.suffix).units.count)
                 let size = found.prefix.utf16.count + found.suffix.utf16.count
                 if score > bestScore || score == bestScore && size > bestLength {
@@ -337,7 +339,8 @@ extension ScreenCapture {
             let screen = text as NSString
             let found = screen.range(of: quote)
             guard !quote.isEmpty, found.location != NSNotFound,
-                screen.range(of: quote, options: .backwards).location == found.location else { return nil }
+                screen.range(of: quote, options: .backwards).location == found.location
+            else { return nil }
             return CaptureContext.selecting(
                 TextSpan(found.location, NSMaxRange(found)), in: text, appBundleID: appBundleID, appName: appName,
                 windowTitle: title, documentURL: documentURL)
@@ -414,7 +417,8 @@ public enum Returner {
         guard !title.isEmpty else { return false }
         // The terminal the highlight came from is tried first, so a same-titled window in another
         // terminal app is not raised instead.
-        let order = [preferred].compactMap { $0 }.filter(TerminalAdapter.bundleIDs.contains)
+        let order =
+            [preferred].compactMap { $0 }.filter(TerminalAdapter.bundleIDs.contains)
             + TerminalAdapter.bundleIDs.sorted().filter { $0 != preferred }
         for bundleID in order {
             for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundleID) {
