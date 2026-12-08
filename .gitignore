@@ -1,0 +1,8 @@
+.build/
+*.app
+.DS_Store
+build/
+.build-opus/
+.build-sol/
+.build-review*/
+node_modules/

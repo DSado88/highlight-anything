@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Chat fixture</title>
+<style>
+  /* Laid out like claude.ai: a header outside the scrolling conversation, and a reply box inside it. */
+  html, body { margin: 0; height: 100%; background: #1e1e1e; color: #eee; font: 18px/1.6 Georgia, serif; }
+  header { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: rgb(20, 40, 80); z-index: 10; }
+  #scroller { position: absolute; top: 0; bottom: 0; left: 0; right: 0; overflow-y: auto; padding-top: 60px; }
+  #messages { padding: 0 40px 140px; }
+  #messages p { margin: 0 0 24px; }
+  #composer { position: sticky; bottom: 0; height: 110px; background: rgb(80, 20, 40); }
+  #composer div[contenteditable] { height: 100%; }
+</style>
+</head>
+<body>
+<header></header>
+<div id="scroller">
+  <div id="messages"></div>
+  <div id="composer"><div contenteditable="true">Reply…</div></div>
+</div>
+<script>
+  // Conversations are swapped in without a page load, as chat sites do.
+  const chats = {
+    a: [...Array.from({ length: 15 }, (_, i) => `Earlier paragraph ${i} of chat A.`), 'Opening line of chat A.', 'Copper otters cross the old bridge at dawn.', 'Functional processing with pure functions keeps state simple.',
+        'Copper otters cross the old bridge at dusk, said the second note.', ...Array.from({ length: 30 }, (_, i) => `Filler paragraph ${i} of chat A.`)],
+    b: ['Chat B is about something else.', 'Functional processing with pure functions keeps state simple.', ...Array.from({ length: 30 }, (_, i) => `Filler paragraph ${i} of chat B.`)],
+  };
+  function render() {
+    const id = location.pathname.split('/').pop();
+    document.getElementById('messages').innerHTML = (chats[id] || []).map(t => `<p>${t}</p>`).join('');
+  }
+  window.go = id => { history.pushState({}, '', '/chat/' + id); render(); };
+  window.addEventListener('popstate', render);
+  // Messages arrive after the page has loaded.
+  setTimeout(render, 300);
+</script>
+</body>
+</html>

@@ -1,0 +1,277 @@
+{
+  "cases": [
+    {
+      "id": "emoji-shift",
+      "before": [
+        {
+          "id": "section-1",
+          "text": "\ud83d\ude00 Before river trail."
+        }
+      ],
+      "selection": [
+        10,
+        21
+      ],
+      "exact": "river trail",
+      "after": [
+        {
+          "id": "section-1",
+          "text": "\ud83d\ude00 Before the river trail."
+        }
+      ],
+      "expected": [
+        14,
+        25
+      ]
+    },
+    {
+      "id": "ambiguous-repeat",
+      "before": [
+        {
+          "id": "old",
+          "text": "A sufficiently long phrase repeated in full"
+        }
+      ],
+      "selection": [
+        0,
+        43
+      ],
+      "exact": "A sufficiently long phrase repeated in full",
+      "after": [
+        {
+          "id": "new",
+          "text": "A sufficiently long phrase repeated in full and A sufficiently long phrase repeated in full"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "missing-quote",
+      "before": [
+        {
+          "id": "section-1",
+          "text": "A distinctive phrase ends this sentence."
+        }
+      ],
+      "selection": [
+        2,
+        20
+      ],
+      "exact": "distinctive phrase",
+      "after": [
+        {
+          "id": "section-1",
+          "text": "A revised ending replaces this sentence."
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "cross-section",
+      "before": [
+        {
+          "id": "one",
+          "text": "First alpha "
+        },
+        {
+          "id": "two",
+          "text": "beta last."
+        }
+      ],
+      "selection": [
+        6,
+        16
+      ],
+      "exact": "alpha beta",
+      "after": [
+        {
+          "id": "one",
+          "text": "First alpha "
+        },
+        {
+          "id": "two",
+          "text": "beta last."
+        }
+      ],
+      "expected": [
+        6,
+        16
+      ]
+    },
+    {
+      "id": "equal-context-same-revision",
+      "before": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "selection": [
+        60,
+        71
+      ],
+      "exact": "river trail",
+      "after": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "same_revision": true,
+      "expected": [
+        60,
+        71
+      ]
+    },
+    {
+      "id": "equal-context-changed-revision",
+      "before": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "selection": [
+        60,
+        71
+      ],
+      "exact": "river trail",
+      "after": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy updated"
+        }
+      ],
+      "same_revision": false,
+      "expected": null
+    },
+    {
+      "id": "equal-context-new-revision-unchanged",
+      "before": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "selection": [
+        60,
+        71
+      ],
+      "exact": "river trail",
+      "after": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "same_revision": false,
+      "expected": [
+        60,
+        71
+      ]
+    },
+    {
+      "id": "normalized-origin-remains-ambiguous",
+      "before": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxcom- monyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxcom- monyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "selection": [
+        60,
+        68
+      ],
+      "exact": "com- mon",
+      "after": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxcommonyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxcom- monyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "normalized-origin-after-duplicate-removed",
+      "before": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxcom- monyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxcom- monyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "selection": [
+        60,
+        68
+      ],
+      "exact": "com- mon",
+      "after": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxcommonyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "expected": [
+        60,
+        66
+      ]
+    },
+    {
+      "id": "cross-section-repeat-new-revision-unchanged",
+      "before": [
+        {
+          "id": "one",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver "
+        },
+        {
+          "id": "two",
+          "text": "trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "selection": [
+        60,
+        71
+      ],
+      "exact": "river trail",
+      "after": [
+        {
+          "id": "one",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver "
+        },
+        {
+          "id": "two",
+          "text": "trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "expected": [
+        60,
+        71
+      ]
+    },
+    {
+      "id": "stale-context-does-not-move-normalized-origin",
+      "before": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaariver trailbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "selection": [
+        199,
+        210
+      ],
+      "exact": "river trail",
+      "prefix_override": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "suffix_override": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "after": [
+        {
+          "id": "section-1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxriver trailyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy middle aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaariver trailbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb changed"
+        }
+      ],
+      "expected": [
+        199,
+        210
+      ]
+    }
+  ]
+}

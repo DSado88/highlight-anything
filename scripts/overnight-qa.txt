@@ -1,0 +1,55 @@
+//repeat 20 60 90
+
+# TDD QA loop across highlight-anything (HighlightCore, hl, HighlightAnything.app)
+
+> The first line is the dangercat invocation (`cat scripts/overnight-qa.txt | pbcopy`, paste into
+> `dangercat` from the repo). Each iteration rotates to the next surface. Sized for about an hour.
+
+## ORIGINAL GOAL
+Find and fix real bugs in highlight-anything, newest code first, keeping the suite green. Every fix
+starts with a test that fails for the right reason.
+
+## CONTEXT
+- Repo: ~/Programs/highlight-anything (Swift package, no git commits yet; baseline copy at
+  ~/Programs/highlight-anything-baseline-20261202).
+- Audit baselines: BUGHUNT.md (Findings section = known, unfixed bugs), README.md (design).
+- Test baseline: 120 tests passing.
+- The owner is using this Mac while the loop runs.
+
+## EACH ITERATION MUST KEEP THE SUITE GREEN
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test`
+then, if app code changed: `./scripts/build-app.sh` and relaunch HighlightAnything.app.
+Assertions only strengthen. Never delete or weaken an existing test.
+
+## SURFACE INVENTORY (rotate one per iteration)
+1. Store: colour / author / note / label / expiry columns, upgrade of old databases, purge, deleteAll,
+   update semantics, search and its limits.
+2. Pointers: ScreenTextAdapter pending pointers, `hl show` / `marks` / `clear` (argument handling,
+   --pending, --text-b64, --title defaults, replacement of an identical pointer).
+3. Stepping aside: agent-work detection from terminal titles (Claude Code, Codex glyphs), rest detection.
+4. Painting: PaintComputer (follow, shifted, match cache keys), partial window reads, overlay items.
+5. Agent sessions: Claude Code and Codex adapters (titles, renames, live process lookup, resume).
+6. General run-of-text reader and DocumentAdapter (context thresholds, budgets, combine).
+7. Messages and Browser adapters (identity, text fragments, combine).
+8. hl diagnostics (check-sessions, check-terminals, paint-check) for hangs and wrong answers.
+9. Known Findings in BUGHUNT.md that a test can now reach.
+
+## SHARED FIXTURES — NO REAL DATA WRITES
+Temporary directories only: FakeClaudeHome, fake Codex homes, temporary SQLite files, `--db` on every
+`hl` command that writes. The owner's highlights database and ~/Library/Messages are read-only.
+
+## PER-ITERATION PROTOCOL
+1. Take the next surface. Look for a real defect, falsification-first ("prove this is broken").
+2. Write the failing test first; run it; it must go RED for the right reason. If it passes, the
+   hypothesis was wrong: drop it.
+3. Fix with the smallest change. Run the full suite until green.
+4. Append one line to QA-LOG.md: surface, bug, test name, files.
+5. If nothing real turns up after a genuine search, say so in QA-LOG.md and move on. No churn.
+
+## OFF LIMITS
+No GUI driving (clicks, keystrokes, screenshots), no launching or quitting other apps, no git
+commits, no Package.swift changes, no new dependencies.
+
+## STOP CONDITIONS
+- One hour elapsed or the inventory exhausted twice.
+- The suite cannot be made green and the cause is unclear: revert the last change, note it, stop.
