@@ -74,7 +74,8 @@ and one contract example**, with nothing else changed. Every rule below exists t
 
 The baseline (`Tests/architecture-baseline.json`) lists code that still knows about particular
 apps. Each item is a contained refactor: add a hook, move the knowledge into the adapter, lower
-the baseline.
+the baseline. Each is tracked as an issue labelled
+[`architecture`](https://github.com/DSado88/highlight-anything/issues?q=is%3Aissue+label%3Aarchitecture) (#1–#8).
 
 - **"Is this a terminal?"** `ScreenCapture`, `WindowReader`, `PaintComputer`, `Models`
   (`capture` cleans terminal titles) and `hl` read `TerminalAdapter.bundleIDs` directly. Direction:
