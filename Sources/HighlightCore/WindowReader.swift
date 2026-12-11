@@ -241,11 +241,17 @@ public enum WindowReader {
         snapshot.windowID = windowID == 0 ? nil : windowID
         // A terminal window's device, from its size: what ties a window to the session running in it
         // when its title does not say.
-        if TerminalAdapter.bundleIDs.contains(bundleID), elements.count == 1, let area = frame(elements[0]) {
-            snapshot.terminalDevice = TerminalGrid.device(
-                lines: texts[0].components(separatedBy: "\n").count, frame: area, scale: PaintComputer.scale(at: area),
-                padding: PaintComputer.padding(for: bundleID, ghosttyPadding: PaintComputer.terminalPadding),
-                among: TerminalGrid.allOpenRecently())
+        // When windows of the same size leave it open, the app's own list of its window's ttys decides.
+        if let knownDevices = TerminalAdapter.knownDevices(bundleID: bundleID, title: title), elements.count == 1,
+            let area = frame(elements[0])
+        {
+            let device = { (within: Set<String>?) in
+                TerminalGrid.device(
+                    lines: texts[0].components(separatedBy: "\n").count, frame: area, scale: PaintComputer.scale(at: area),
+                    padding: PaintComputer.padding(for: bundleID, ghosttyPadding: PaintComputer.terminalPadding),
+                    among: TerminalGrid.allOpenRecently(), within: within)
+            }
+            snapshot.terminalDevice = device(nil) ?? knownDevices().flatMap(device)
         }
         return WindowReading(
             snapshot: snapshot, elements: elements, window: window, frame: windowFrame, processID: app.processIdentifier,

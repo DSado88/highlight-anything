@@ -73,8 +73,14 @@ public struct TerminalGrid: Equatable, Sendable {
 
     /// The terminal device a window is showing: the one open terminal whose size fits it. Nil when
     /// none fits or several do, even several of the same size, since then the device is unknown.
-    public static func device(lines: Int, frame: CGRect, scale: CGFloat, padding: CGPoint, among grids: [TerminalGrid]) -> String? {
-        let fits = grids.filter { fitting(lines: lines, frame: frame, scale: scale, padding: padding, among: [$0]) != nil }
+    /// `within`, when known, is the ttys the window's own app says it shows: it narrows windows of the same size.
+    public static func device(
+        lines: Int, frame: CGRect, scale: CGFloat, padding: CGPoint, among grids: [TerminalGrid], within: Set<String>? = nil
+    ) -> String? {
+        let fits = grids.filter { grid in
+            (within.map { known in grid.device.map(known.contains) ?? false } ?? true)
+                && fitting(lines: lines, frame: frame, scale: scale, padding: padding, among: [grid]) != nil
+        }
         guard fits.count == 1 else { return nil }
         return fits[0].device
     }
