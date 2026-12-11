@@ -1,32 +1,43 @@
 import Foundation
 
 /// tmux: a program in a pane runs on the pane's own tty, while the terminal window shows the tty of
-/// the tmux client attached to it. These tie one to the other.
+/// the tmux client attached to it. Star Command's shared terminal map ties one to the other, the same
+/// mapping Nebula uses. When the map is missing or cannot verify a client, there is no tmux match.
 public enum Tmux {
-    /// The client ttys showing the pane whose tty is `paneDevice`, from a listing of
-    /// `tmux list-clients -F '#{client_tty} #{pane_tty}'`.
-    public static func clientDevices(showingPaneOn paneDevice: String, listing: String?) -> [String] {
-        guard let listing else { return [] }
-        return listing.split(separator: "\n").compactMap { line in
-            let parts = line.split(separator: " ").map { deviceName(String($0)) }
-            return parts.count == 2 && parts[1] == paneDevice ? parts[0] : nil
-        }
+    /// Where Star Command installs the shared map.
+    static let mapScript = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/StarCommand/runtime/terminal_map.py").path
+
+    static func mapArguments(paneDevice: String) -> [String] {
+        [mapScript, "clients", "--pane-tty", paneDevice, "--json"]
     }
 
-    /// The client ttys showing the pane on `paneDevice`, asking the running tmux server, if any.
+    private struct Answer: Decodable {
+        struct Client: Decodable { var tty: String }
+        var version: Int
+        var pane_tty: String
+        var clients: [Client]
+    }
+
+    /// The client ttys the map verified as showing the pane on `paneDevice`, from its JSON answer.
+    /// Anything unexpected is no match.
+    public static func clientDevices(showingPaneOn paneDevice: String, mapOutput: String?) -> [String] {
+        guard let data = mapOutput?.data(using: .utf8), let answer = try? JSONDecoder().decode(Answer.self, from: data),
+            answer.version == 1, answer.pane_tty == paneDevice
+        else { return [] }
+        let devices = answer.clients.map(\.tty)
+        return devices.allSatisfy({ $0.hasPrefix("tty") && !$0.contains("/") }) ? devices : []
+    }
+
+    /// The client ttys showing the pane on `paneDevice`, asking the shared map.
     public static func clientDevices(showingPaneOn paneDevice: String) -> [String] {
-        clientDevices(showingPaneOn: paneDevice, listing: run(["list-clients", "-F", "#{client_tty} #{pane_tty}"]))
+        guard FileManager.default.fileExists(atPath: mapScript) else { return [] }
+        return clientDevices(
+            showingPaneOn: paneDevice, mapOutput: TerminalProcess.output(of: "/usr/bin/python3", mapArguments(paneDevice: paneDevice)))
     }
 
     static func deviceName(_ path: String) -> String {
         path.hasPrefix("/dev/") ? String(path.dropFirst(5)) : path
-    }
-
-    private static let candidates = ["/opt/homebrew/bin/tmux", "/usr/local/bin/tmux", "/usr/bin/tmux"]
-
-    static func run(_ arguments: [String]) -> String? {
-        guard let binary = candidates.first(where: FileManager.default.isExecutableFile(atPath:)) else { return nil }
-        return TerminalProcess.output(of: binary, arguments)
     }
 }
 

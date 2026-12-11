@@ -7,16 +7,29 @@ import Testing
 // never painted. Claude runs on the pane's own tty (ttys069); the Ghostty window shows the tmux client's
 // tty (ttys068). The window's device never equalled the session's, and the title was just "claude".
 
-@Test func tmuxClientsShowingAPaneAreFoundFromTheirListing() {
-    let listing = """
-        /dev/ttys068 /dev/ttys069
-        /dev/ttys067 /dev/ttys071
-        /dev/ttys072 /dev/ttys069
-
+@Test func tmuxClientsShowingAPaneComeFromTheSharedTerminalMap() {
+    let answer = """
+        {"version":1,"pane_tty":"ttys069","clients":[{"tty":"ttys068","session":"chat","pane":"%163"},{"tty":"ttys072"}],
+         "reason":null,"observed_at":"2026-12-11T17:00:00Z"}
         """
-    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", listing: listing) == ["ttys068", "ttys072"])
-    #expect(Tmux.clientDevices(showingPaneOn: "ttys099", listing: listing) == [])
-    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", listing: nil) == [])
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: answer) == ["ttys068", "ttys072"])
+    // Unverified, unavailable or unexpected answers are no match, never a guess.
+    let none = #"{"version":1,"pane_tty":"ttys069","clients":[],"reason":"detached"}"#
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: none) == [])
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: nil) == [])
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: "not json") == [])
+    let otherPane = #"{"version":1,"pane_tty":"ttys070","clients":[{"tty":"ttys068"}]}"#
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: otherPane) == [])
+    let newerVersion = #"{"version":2,"pane_tty":"ttys069","clients":[{"tty":"ttys068"}]}"#
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: newerVersion) == [])
+    let pathTTY = #"{"version":1,"pane_tty":"ttys069","clients":[{"tty":"/dev/ttys068"}]}"#
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: pathTTY) == [])
+}
+
+@Test func theSharedTerminalMapIsAskedForExactlyThePane() {
+    let arguments = Tmux.mapArguments(paneDevice: "ttys069")
+    #expect(arguments.last(where: { $0.hasSuffix("terminal_map.py") }) != nil)
+    #expect(Array(arguments.suffix(4)) == ["clients", "--pane-tty", "ttys069", "--json"])
 }
 
 private struct OnPane: AgentSessionSource {
