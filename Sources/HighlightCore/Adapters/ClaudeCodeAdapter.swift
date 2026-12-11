@@ -331,13 +331,14 @@ public struct AgentSessionAdapter: HighlightAdapter {
         return result as String
     }
 
-    /// Finds the highlight in a terminal's visible text. The window must be showing the
-    /// same session (by its title), and the passage must be found once, with its context.
-    public func locate(_ highlight: Highlight, in window: WindowSnapshot) -> PaintMatch? {
-        guard TerminalAdapter.bundleIDs.contains(window.appBundleID),
-            let locator = try? JSONDecoder().decode(ClaudeLocator.self, from: Data(highlight.locator.utf8)),
-            locator.anchor != nil
-        else { return nil }
+    public func stillShows(_ highlight: Highlight, in window: WindowSnapshot) -> Bool {
+        guard let locator = try? JSONDecoder().decode(ClaudeLocator.self, from: Data(highlight.locator.utf8)) else { return false }
+        return shows(locator, in: window)
+    }
+
+    /// Whether the window shows the session: by its title, by the terminal it is on, or, for agents
+    /// whose title says nothing, by its folder (the passage is then also checked with its surroundings).
+    private func shows(_ locator: ClaudeLocator, in window: WindowSnapshot) -> Bool {
         if source.titleIdentifiesWindow {
             // The session's title now, which may have been renamed since, or the one from when it was
             // saved. A window whose title was set by hand is matched by the terminal device instead.
@@ -352,12 +353,23 @@ public struct AgentSessionAdapter: HighlightAdapter {
                         else { return false }
                         return device == own || tmuxClients(own).contains(device)
                     }) == true
-            else { return nil }
+            else { return false }
         } else {
             // No title to go by: the window must at least be in the session's folder, and the
             // passage must be found with its surroundings (checked below by the matcher).
-            guard ClaudeSessionIndex.samePath(locator.workingDirectory, window.documentURL) else { return nil }
+            guard ClaudeSessionIndex.samePath(locator.workingDirectory, window.documentURL) else { return false }
         }
+        return true
+    }
+
+    /// Finds the highlight in a terminal's visible text. The window must be showing the
+    /// same session (by its title), and the passage must be found once, with its context.
+    public func locate(_ highlight: Highlight, in window: WindowSnapshot) -> PaintMatch? {
+        guard TerminalAdapter.bundleIDs.contains(window.appBundleID),
+            let locator = try? JSONDecoder().decode(ClaudeLocator.self, from: Data(highlight.locator.utf8)),
+            locator.anchor != nil
+        else { return nil }
+        guard shows(locator, in: window) else { return nil }
         var found: PaintMatch?
         for (index, screen) in window.fragments.enumerated() {
             let finder = RenderedTextLocator(sections: [TextSection(id: "screen", text: screen)])

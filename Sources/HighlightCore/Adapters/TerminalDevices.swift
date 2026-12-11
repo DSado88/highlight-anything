@@ -45,7 +45,8 @@ public enum Tmux {
     public static func clientDevices(showingPaneOn paneDevice: String) -> [String] {
         guard FileManager.default.fileExists(atPath: mapScript) else { return [] }
         return clientDevices(
-            showingPaneOn: paneDevice, mapOutput: TerminalProcess.output(of: "/usr/bin/python3", mapArguments(paneDevice: paneDevice)))
+            showingPaneOn: paneDevice,
+            mapOutput: TerminalProcess.output(of: "/usr/bin/python3", mapArguments(paneDevice: paneDevice), timeout: 0.4))
     }
 
     static func deviceName(_ path: String) -> String {
@@ -78,13 +79,12 @@ public enum GhosttyTerminals {
         return out
         """
 
-    private static let kept = Expiring<String, String?>(lifetime: 2)
-
     /// The live listing, asked of Ghostty at most every two seconds. Nil when Ghostty cannot be asked,
     /// including before the person has allowed it: painting never waits on a permission prompt.
     static func listing() -> String? {
         guard Automation.allowed(bundleID: "com.mitchellh.ghostty") else { return nil }
-        return kept.value(for: "listing") { TerminalProcess.output(of: "/usr/bin/osascript", ["-e", script]) }
+        // Never kept: which tab a window has selected changes at any moment.
+        return TerminalProcess.output(of: "/usr/bin/osascript", ["-e", script], timeout: 0.4)
     }
 
     /// The ttys of Ghostty windows titled `title`, or nil when Ghostty cannot say.
@@ -121,8 +121,11 @@ enum TerminalProcess {
             return nil
         }
         let deadline = DispatchTime.now() + timeout
-        let finished = closed.wait(timeout: deadline) == .success
-        if finished { process.waitUntilExit() }
+        // Both the output closing and the helper exiting must happen by the one deadline.
+        var finished = closed.wait(timeout: deadline) == .success
+        while finished && process.isRunning {
+            if DispatchTime.now() >= deadline { finished = false } else { Thread.sleep(forTimeInterval: 0.005) }
+        }
         if !finished || process.isRunning {
             pipe.fileHandleForReading.readabilityHandler = nil
             process.terminate()

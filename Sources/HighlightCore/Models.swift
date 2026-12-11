@@ -312,6 +312,9 @@ public protocol HighlightAdapter: Sendable {
     /// For a window of `bundleID` titled `title`: the terminal devices its own app says the window
     /// shows, asked only when the window's size cannot tell. Nil when this adapter cannot say.
     func windowDevices(bundleID: String, title: String) -> Set<String>?
+    /// Whether a window still shows this highlight's place, asked before reusing a match found in
+    /// the same text earlier. Only the identity checks that can change without the text changing.
+    func stillShows(_ highlight: Highlight, in window: WindowSnapshot) -> Bool
 }
 
 extension HighlightAdapter {
@@ -328,6 +331,7 @@ extension HighlightAdapter {
     public func terminalProcess(for highlight: Highlight) -> Int32? { nil }
     public func couldAppear(_ highlight: Highlight, inWindowTitled title: String, documentURL: String?) -> Bool { true }
     public func windowDevices(bundleID: String, title: String) -> Set<String>? { nil }
+    public func stillShows(_ highlight: Highlight, in window: WindowSnapshot) -> Bool { true }
 }
 
 /// Runs the adapter chain. The first adapter to claim a capture owns the highlight.
@@ -406,6 +410,15 @@ public struct AdapterRegistry: Sendable {
 
     public func terminalProcess(for highlight: Highlight) -> Int32? {
         find(adapters, highlight.adapterID)?.terminalProcess(for: highlight)
+    }
+
+    /// The kept matches whose window still shows their highlight's place.
+    public func stillShown(_ matches: [PaintMatch], highlights: [Highlight], in window: WindowSnapshot) -> [PaintMatch] {
+        let byID = Dictionary(highlights.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return matches.filter { match in
+            guard let highlight = byID[match.highlightID] else { return false }
+            return find(adapters, highlight.adapterID)?.stillShows(highlight, in: window) ?? true
+        }
     }
 
     /// The terminal devices a window's own app says it shows, from the first adapter that can say.

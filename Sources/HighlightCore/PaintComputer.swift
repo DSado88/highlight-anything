@@ -225,7 +225,7 @@ public enum PaintComputer {
         var pass = Pass(unread: scan.unread)
         pass.busy = scan.busy
         for reading in scan.readings {
-            let matches = remembered(for: reading, highlights: highlights) { registry.paintMatches(highlights, in: reading.snapshot) }
+            let matches = remembered(for: reading, highlights: highlights, registry: registry)
             let isTerminal = TerminalAdapter.bundleIDs.contains(reading.snapshot.appBundleID)
             var marks: [Mark] = []
             var notes: [String] = []
@@ -337,7 +337,9 @@ public enum PaintComputer {
     /// text is the same as it was a moment ago. The matches are kept until the window's text
     /// or the saved highlights change; positions are still worked out afresh every time,
     /// because text can move without changing.
-    static func remembered(for reading: WindowReading, highlights: [Highlight], compute: () -> [PaintMatch]) -> [PaintMatch] {
+    /// Only the text matching is kept: whether the window still shows each highlight's place (a tmux
+    /// client switched to another session keeps its tty and text) is asked again every time.
+    static func remembered(for reading: WindowReading, highlights: [Highlight], registry: AdapterRegistry) -> [PaintMatch] {
         var hasher = Hasher()
         hasher.combine(reading.snapshot.fragments)
         hasher.combine(reading.snapshot.title)
@@ -355,8 +357,10 @@ public enum PaintComputer {
         matchLock.unlock()
         // Kept at most two seconds: some answers depend on files the key cannot see (a session
         // renamed after its window title changed), and those must be looked at again.
-        if let cached, cached.key == key, Date().timeIntervalSince(cached.at) < 2 { return cached.matches }
-        let matches = compute()
+        if let cached, cached.key == key, Date().timeIntervalSince(cached.at) < 2 {
+            return registry.stillShown(cached.matches, highlights: highlights, in: reading.snapshot)
+        }
+        let matches = registry.paintMatches(highlights, in: reading.snapshot)
         matchLock.lock()
         matchCache[reading.windowID] = (key, matches, Date())
         if matchCache.count > 128 { matchCache = matchCache.filter { $0.key == reading.windowID } }

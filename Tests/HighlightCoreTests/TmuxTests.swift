@@ -1,3 +1,4 @@
+import ApplicationServices
 import Foundation
 import Testing
 
@@ -18,11 +19,11 @@ import Testing
     #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: none) == [])
     #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: nil) == [])
     #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: "not json") == [])
-    let otherPane = #"{"version":1,"pane_tty":"ttys070","clients":[{"tty":"ttys068"}]}"#
+    let otherPane = #"{"version":1,"pane_tty":"ttys070","clients":[{"tty":"ttys068","full_window":true}]}"#
     #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: otherPane) == [])
-    let newerVersion = #"{"version":2,"pane_tty":"ttys069","clients":[{"tty":"ttys068"}]}"#
+    let newerVersion = #"{"version":2,"pane_tty":"ttys069","clients":[{"tty":"ttys068","full_window":true}]}"#
     #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: newerVersion) == [])
-    let pathTTY = #"{"version":1,"pane_tty":"ttys069","clients":[{"tty":"/dev/ttys068"}]}"#
+    let pathTTY = #"{"version":1,"pane_tty":"ttys069","clients":[{"tty":"/dev/ttys068","full_window":true}]}"#
     #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: pathTTY) == [])
 }
 
@@ -192,5 +193,30 @@ private func tmuxFixture(_ mapping: Mapping) throws -> (AdapterRegistry, Highlig
         of: "/usr/bin/python3",
         ["-c", "import subprocess, sys; print('hi', flush=True); subprocess.Popen(['/bin/sleep', '3'])"], timeout: 0.5)
     #expect(Date().timeIntervalSince(started) < 1.5)
+    #expect(output == nil)
+}
+
+// Astra re-review, P1: painting keeps matches for unchanged text, which must not also keep the
+// decision that the window shows the session. Kept matches are checked again before use.
+@Test func keptMatchesAreCheckedAgainstTheSessionBeforeUse() throws {
+    let mapping = Mapping()
+    mapping.set(["ttys068"])
+    let (registry, highlight, screen, fake) = try tmuxFixture(mapping)
+    defer { fake.remove() }
+    var window = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "claude", documentURL: nil, fragments: [screen])
+    window.terminalDevice = "ttys068"
+    let reading = WindowReading(
+        snapshot: window, elements: [], window: AXUIElementCreateSystemWide(), frame: .zero, processID: 0, windowID: 987_654)
+    let paint = { PaintComputer.remembered(for: reading, highlights: [highlight], registry: registry) }
+    #expect(paint().count == 1)
+    mapping.set([])  // the same client now shows another session, with the same text
+    #expect(paint().isEmpty)
+}
+
+// Astra re-review, P2: a helper that closes its output but keeps running is given up at the deadline.
+@Test func aHelperThatClosesItsOutputButKeepsRunningIsGivenUpAtTheDeadline() {
+    let started = Date()
+    let output = TerminalProcess.output(of: "/usr/bin/python3", ["-c", "import os, time; os.close(1); time.sleep(3)"], timeout: 0.3)
+    #expect(Date().timeIntervalSince(started) < 1.2)
     #expect(output == nil)
 }
