@@ -26,6 +26,19 @@ import Testing
     #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: pathTTY) == [])
 }
 
+@Test func theSharedTerminalMapsRealAnswerIsRead() {
+    // Recorded from Star Command's candidate terminal_map.py on this Mac, 2026-12-11.
+    let mapped = """
+        {"version": 1, "pane_tty": "ttys069", "clients": [{"tty": "ttys068", "pane": "%163", "session": "$163", \
+        "socket": "/private/tmp/tmux-501/default"}], "observed_at": 1797008440.620688, "pane": {"session": "$163", \
+        "session_name": "chat-340c3d8dc1ea432d", "window": "@163", "pane": "%163", "tty": "ttys069", "pid": 98111, \
+        "socket": "/private/tmp/tmux-501/default"}, "reason": "mapped"}
+        """
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: mapped) == ["ttys068"])
+    let notAPane = #"{"version": 1, "pane_tty": "ttys099", "clients": [], "observed_at": 1797008440.6688251, "reason": "not-a-pane"}"#
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys099", mapOutput: notAPane) == [])
+}
+
 @Test func theSharedTerminalMapIsAskedForExactlyThePane() {
     let arguments = Tmux.mapArguments(paneDevice: "ttys069")
     #expect(arguments.last(where: { $0.hasSuffix("terminal_map.py") }) != nil)
