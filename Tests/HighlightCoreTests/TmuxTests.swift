@@ -220,3 +220,35 @@ private func tmuxFixture(_ mapping: Mapping) throws -> (AdapterRegistry, Highlig
     #expect(Date().timeIntervalSince(started) < 1.2)
     #expect(output == nil)
 }
+
+// Astra third pass, P1: paint brought back after a scroll is found by the exact painted text, which
+// says nothing about which session the window shows now. It is checked like any other match.
+@Test func paintBroughtBackAfterAScrollIsCheckedAgainstTheSession() throws {
+    let mapping = Mapping()
+    mapping.set(["ttys068"])
+    let (registry, highlight, screen, fake) = try tmuxFixture(mapping)
+    defer { fake.remove() }
+    var window = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "claude", documentURL: nil, fragments: [screen])
+    window.terminalDevice = "ttys068"
+    let painted = try #require(registry.paintMatches([highlight], in: window).first?.range)
+    let scrolled = "a new line\n" + screen
+    #expect(PaintComputer.refound(painted, from: screen, highlight: highlight, in: window, now: scrolled, registry: registry) != nil)
+    mapping.set([])  // the client switched to another session while it scrolled
+    #expect(PaintComputer.refound(painted, from: screen, highlight: highlight, in: window, now: scrolled, registry: registry) == nil)
+}
+
+// Astra third pass, P2: highlights in one session ask the map once per read of a window, not once each.
+@Test func highlightsInOneSessionAskTheMapOncePerRead() throws {
+    let mapping = Mapping()
+    mapping.set(["ttys068"])
+    let (registry, highlight, screen, fake) = try tmuxFixture(mapping)
+    defer { fake.remove() }
+    var window = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "claude", documentURL: nil, fragments: [screen])
+    window.terminalDevice = "ttys068"
+    var second = highlight
+    second.id = "second"
+    var third = highlight
+    third.id = "third"
+    _ = registry.paintMatches([highlight, second, third], in: window)
+    #expect(mapping.calls == 1)
+}

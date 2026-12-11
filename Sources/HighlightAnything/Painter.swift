@@ -28,6 +28,8 @@ final class Painter {
     private static let terminalReadLag: TimeInterval = 0.6
     private var misses: [CGWindowID: Int] = [:]
     private var generation = 0
+    /// Counts full reads applied, so paint brought back from an older state never replaces a newer read.
+    private var applied = 0
     private var busy = false
     private var pending = false
     private var timer: Timer?
@@ -307,6 +309,7 @@ final class Painter {
                     return
                 }
                 self.accept(pass, onScreen: onScreen, waiting: waiting, ownerOf: ownerOf, boundsOf: boundsOf, readBegan: readBegan)
+                self.applied += 1
                 // Window order and focus from before a click that has since been acted on are stale.
                 if self.restackedAt < passBegan {
                     self.focusedWindow = focused
@@ -504,10 +507,12 @@ final class Painter {
     private func restore(_ windowID: CGWindowID) {
         let saved = highlights()
         let registry = registry
+        let seen = applied
         follower.async { [weak self] in
             let painting = PaintComputer.follow(windowID: windowID, highlights: saved, registry: registry)
             DispatchQueue.main.async {
-                guard let self, let painting, self.enabled, self.drag == nil, !self.scrolling.contains(windowID) else { return }
+                guard let self, let painting, self.enabled, self.drag == nil, !self.scrolling.contains(windowID), self.applied == seen
+                else { return }
                 self.base[windowID] = painting
                 self.motion[windowID] = nil
                 self.pixels.place(painting)

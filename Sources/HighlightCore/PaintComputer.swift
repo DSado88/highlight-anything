@@ -316,7 +316,7 @@ public enum PaintComputer {
             remember(
                 FollowedWindow(
                     window: reading.window, frame: reading.frame, title: reading.snapshot.title, processID: reading.processID,
-                    marks: followed),
+                    marks: followed, terminalDevice: reading.snapshot.terminalDevice),
                 for: reading.windowID)
             pass.paintings.append(
                 Painting(
@@ -388,6 +388,8 @@ public enum PaintComputer {
         var title: String
         var processID: pid_t
         var marks: [Followed]
+        /// The terminal device the window showed at the last full read, for checking which session it shows.
+        var terminalDevice: String? = nil
     }
 
     private static let followLock = NSLock()
@@ -426,17 +428,13 @@ public enum PaintComputer {
                     screen = fresh
                 }
                 guard let screen, !screen.text.isEmpty else { continue }
-                // Output usually pushes the passage up unchanged, so first look for the exact
-                // characters that were painted last time. That is a plain search and costs almost
-                // nothing; the full matcher is only needed when the passage has been re-wrapped.
-                var range = shifted(item.range, from: item.text, to: screen.text)
-                if range == nil {
-                    var snapshot = WindowSnapshot(
-                        appBundleID: placement.appBundleID, title: placement.windowTitle, documentURL: placement.documentURL,
-                        fragments: [screen.text])
-                    snapshot.webURL = nil
-                    range = registry.paintMatches([highlight], in: snapshot).first?.range
-                }
+                var snapshot = WindowSnapshot(
+                    appBundleID: placement.appBundleID,
+                    title: ScreenCapture.string(known.window, kAXTitleAttribute as String) ?? placement.windowTitle,
+                    documentURL: placement.documentURL, fragments: [screen.text])
+                snapshot.webURL = nil
+                snapshot.terminalDevice = known.terminalDevice
+                let range = refound(item.range, from: item.text, highlight: highlight, in: snapshot, now: screen.text, registry: registry)
                 guard let range else { continue }
                 let match = (range: range, ())
                 placement.text = screen.text
@@ -458,6 +456,19 @@ public enum PaintComputer {
         return Painting(
             frame: frame, rects: marks.flatMap(\.rects), matches: [], windowTitle: known.title, fragmentLengths: [],
             windowID: windowID, isFocused: false, processID: known.processID, marks: marks, notes: [])
+    }
+
+    /// Where a painted passage is in a terminal's new screen text, once the window is confirmed to still
+    /// show the highlight's place. Output usually pushes the passage up unchanged, so the exact painted
+    /// characters are looked for first, a plain search; the full matcher only when it was re-wrapped.
+    static func refound(
+        _ range: TextSpan, from old: String, highlight: Highlight, in window: WindowSnapshot, now screen: String, registry: AdapterRegistry
+    ) -> TextSpan? {
+        var current = window
+        current.fragments = [screen]
+        let kept = PaintMatch(highlightID: highlight.id, fragmentIndex: 0, range: range)
+        guard !registry.stillShown([kept], highlights: [highlight], in: current).isEmpty else { return nil }
+        return shifted(range, from: old, to: screen) ?? registry.paintMatches([highlight], in: current).first?.range
     }
 
     /// Where the characters at `range` of `old` are in `new`, when they appear there exactly once.

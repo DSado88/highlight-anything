@@ -351,7 +351,7 @@ public struct AgentSessionAdapter: HighlightAdapter {
                     || window.terminalDevice.map({ device in
                         guard let own = devices.value(for: locator.sessionID, make: { source.terminalDevice(sessionID: locator.sessionID) })
                         else { return false }
-                        return device == own || tmuxClients(own).contains(device)
+                        return device == own || ReadScope.memo("tmux-clients:" + own) { tmuxClients(own) }.contains(device)
                     }) == true
             else { return false }
         } else {

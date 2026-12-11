@@ -414,6 +414,10 @@ public struct AdapterRegistry: Sendable {
 
     /// The kept matches whose window still shows their highlight's place.
     public func stillShown(_ matches: [PaintMatch], highlights: [Highlight], in window: WindowSnapshot) -> [PaintMatch] {
+        ReadScope.run { keptStillShown(matches, highlights: highlights, in: window) }
+    }
+
+    private func keptStillShown(_ matches: [PaintMatch], highlights: [Highlight], in window: WindowSnapshot) -> [PaintMatch] {
         let byID = Dictionary(highlights.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return matches.filter { match in
             guard let highlight = byID[match.highlightID] else { return false }
@@ -448,9 +452,37 @@ public struct AdapterRegistry: Sendable {
 
     /// Every saved highlight that can be placed, without doubt, in what the window shows.
     public func paintMatches(_ highlights: [Highlight], in window: WindowSnapshot) -> [PaintMatch] {
-        highlights.flatMap { highlight -> [PaintMatch] in
-            guard highlight.appBundleID == window.appBundleID else { return [] }
-            return find(adapters, highlight.adapterID)?.locateAll(highlight, in: window) ?? []
+        ReadScope.run {
+            highlights.flatMap { highlight -> [PaintMatch] in
+                guard highlight.appBundleID == window.appBundleID else { return [] }
+                return find(adapters, highlight.adapterID)?.locateAll(highlight, in: window) ?? []
+            }
         }
+    }
+}
+
+/// Answers shared by every highlight looked for in one read of one window, and never beyond it:
+/// what a window shows can change between reads.
+public enum ReadScope {
+    private static let key = "HighlightCore.ReadScope"
+
+    final class Answers { var values: [String: Any] = [:] }
+
+    /// Runs `body` with a fresh scope, unless one is already open on this thread.
+    static func run<T>(_ body: () -> T) -> T {
+        let thread = Thread.current.threadDictionary
+        if thread[key] != nil { return body() }
+        thread[key] = Answers()
+        defer { thread[key] = nil }
+        return body()
+    }
+
+    /// The answer to `name` in the open scope, worked out once. Without a scope, worked out every time.
+    static func memo<T>(_ name: String, _ make: () -> T) -> T {
+        guard let answers = Thread.current.threadDictionary[key] as? Answers else { return make() }
+        if let kept = answers.values[name] as? T { return kept }
+        let value = make()
+        answers.values[name] = value
+        return value
     }
 }
