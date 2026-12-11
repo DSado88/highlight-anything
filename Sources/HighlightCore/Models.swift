@@ -309,6 +309,9 @@ public protocol HighlightAdapter: Sendable {
     /// False only when the highlight cannot possibly be in a window with this title and document,
     /// so the window's text need not be read for it. When in doubt, true.
     func couldAppear(_ highlight: Highlight, inWindowTitled title: String, documentURL: String?) -> Bool
+    /// For a window of `bundleID` titled `title`: the terminal devices its own app says the window
+    /// shows, asked only when the window's size cannot tell. Nil when this adapter cannot say.
+    func windowDevices(bundleID: String, title: String) -> Set<String>?
 }
 
 extension HighlightAdapter {
@@ -324,6 +327,7 @@ extension HighlightAdapter {
     }
     public func terminalProcess(for highlight: Highlight) -> Int32? { nil }
     public func couldAppear(_ highlight: Highlight, inWindowTitled title: String, documentURL: String?) -> Bool { true }
+    public func windowDevices(bundleID: String, title: String) -> Set<String>? { nil }
 }
 
 /// Runs the adapter chain. The first adapter to claim a capture owns the highlight.
@@ -402,6 +406,12 @@ public struct AdapterRegistry: Sendable {
 
     public func terminalProcess(for highlight: Highlight) -> Int32? {
         find(adapters, highlight.adapterID)?.terminalProcess(for: highlight)
+    }
+
+    /// The terminal devices a window's own app says it shows, from the first adapter that can say.
+    public func windowDevices(bundleID: String, title: String) -> Set<String>? {
+        for adapter in adapters { if let devices = adapter.windowDevices(bundleID: bundleID, title: title) { return devices } }
+        return nil
     }
 
     /// Whether any of the highlights could be in a window with this title and document.

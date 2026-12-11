@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// tmux: a program in a pane runs on the pane's own tty, while the terminal window shows the tty of
@@ -13,7 +14,18 @@ public enum Tmux {
     }
 
     private struct Answer: Decodable {
-        struct Client: Decodable { var tty: String }
+        struct Client: Decodable {
+            var tty: String
+            /// True only when the pane is the sole pane of the client's window, or is zoomed: the client's
+            /// screen then shows nothing but this pane. Anything but a strict true is no proof.
+            var fullWindow: Bool
+            enum CodingKeys: String, CodingKey { case tty, fullWindow = "full_window" }
+            init(from decoder: Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                tty = try container.decode(String.self, forKey: .tty)
+                fullWindow = (try? container.decode(Bool.self, forKey: .fullWindow)) ?? false
+            }
+        }
         var version: Int
         var pane_tty: String
         var clients: [Client]
@@ -25,7 +37,7 @@ public enum Tmux {
         guard let data = mapOutput?.data(using: .utf8), let answer = try? JSONDecoder().decode(Answer.self, from: data),
             answer.version == 1, answer.pane_tty == paneDevice
         else { return [] }
-        let devices = answer.clients.map(\.tty)
+        let devices = answer.clients.filter(\.fullWindow).map(\.tty)
         return devices.allSatisfy({ $0.hasPrefix("tty") && !$0.contains("/") }) ? devices : []
     }
 
@@ -60,10 +72,7 @@ public enum GhosttyTerminals {
         set out to ""
         tell application id "com.mitchellh.ghostty"
             repeat with w in windows
-                set n to name of w
-                repeat with t in terminals of w
-                    set out to out & n & tab & (tty of t) & linefeed
-                end repeat
+                set out to out & (name of w) & tab & (tty of focused terminal of selected tab of w) & linefeed
             end repeat
         end tell
         return out
@@ -71,9 +80,11 @@ public enum GhosttyTerminals {
 
     private static let kept = Expiring<String, String?>(lifetime: 2)
 
-    /// The live listing, asked of Ghostty at most every two seconds. Nil when Ghostty cannot be asked.
+    /// The live listing, asked of Ghostty at most every two seconds. Nil when Ghostty cannot be asked,
+    /// including before the person has allowed it: painting never waits on a permission prompt.
     static func listing() -> String? {
-        kept.value(for: "listing") { TerminalProcess.output(of: "/usr/bin/osascript", ["-e", script]) }
+        guard Automation.allowed(bundleID: "com.mitchellh.ghostty") else { return nil }
+        return kept.value(for: "listing") { TerminalProcess.output(of: "/usr/bin/osascript", ["-e", script]) }
     }
 
     /// The ttys of Ghostty windows titled `title`, or nil when Ghostty cannot say.
@@ -84,22 +95,63 @@ public enum GhosttyTerminals {
 }
 
 enum TerminalProcess {
-    /// A helper's standard output, or nil when it fails or takes longer than a second.
-    static func output(of binary: String, _ arguments: [String]) -> String? {
+    /// A helper's standard output, or nil when it fails, writes more than `limit` bytes, or has not
+    /// finished, output closed, within `timeout` seconds. Output is read while the helper runs.
+    static func output(of binary: String, _ arguments: [String], timeout: TimeInterval = 1, limit: Int = 4 << 20) -> String? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: binary)
         process.arguments = arguments
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
-        do { try process.run() } catch { return nil }
-        let deadline = Date().addingTimeInterval(1)
-        while process.isRunning && Date() < deadline { Thread.sleep(forTimeInterval: 0.01) }
-        if process.isRunning {
-            process.terminate()
+        process.standardInput = FileHandle.nullDevice
+        let collected = Collected()
+        let closed = DispatchSemaphore(value: 0)
+        pipe.fileHandleForReading.readabilityHandler = { handle in
+            let chunk = handle.availableData
+            if chunk.isEmpty {
+                handle.readabilityHandler = nil
+                closed.signal()
+            } else {
+                collected.append(chunk, limit: limit)
+            }
+        }
+        do { try process.run() } catch {
+            pipe.fileHandleForReading.readabilityHandler = nil
             return nil
         }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        return process.terminationStatus == 0 ? String(data: data, encoding: .utf8) : nil
+        let deadline = DispatchTime.now() + timeout
+        let finished = closed.wait(timeout: deadline) == .success
+        if finished { process.waitUntilExit() }
+        if !finished || process.isRunning {
+            pipe.fileHandleForReading.readabilityHandler = nil
+            process.terminate()
+            let pid = process.processIdentifier
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { if process.isRunning { kill(pid, SIGKILL) } }
+            return nil
+        }
+        guard process.terminationStatus == 0, let data = collected.data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private final class Collected: @unchecked Sendable {
+        private let lock = NSLock()
+        private var buffer = Data()
+        private var overflowed = false
+        func append(_ chunk: Data, limit: Int) {
+            lock.lock()
+            defer { lock.unlock() }
+            if buffer.count + chunk.count > limit { overflowed = true } else { buffer.append(chunk) }
+        }
+        var data: Data? { lock.lock(); defer { lock.unlock() }; return overflowed ? nil : buffer }
+    }
+}
+
+/// Whether this app may send Apple Events to another, asked without ever showing a prompt.
+enum Automation {
+    static func allowed(bundleID: String) -> Bool {
+        let target = NSAppleEventDescriptor(bundleIdentifier: bundleID)
+        guard let descriptor = target.aeDesc else { return false }
+        return AEDeterminePermissionToAutomateTarget(descriptor, typeWildCard, typeWildCard, false) == noErr
     }
 }

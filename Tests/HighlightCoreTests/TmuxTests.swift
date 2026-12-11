@@ -9,7 +9,7 @@ import Testing
 
 @Test func tmuxClientsShowingAPaneComeFromTheSharedTerminalMap() {
     let answer = """
-        {"version":1,"pane_tty":"ttys069","clients":[{"tty":"ttys068","session":"chat","pane":"%163"},{"tty":"ttys072"}],
+        {"version":1,"pane_tty":"ttys069","clients":[{"tty":"ttys068","session":"chat","pane":"%163","full_window":true},{"tty":"ttys072","full_window":true}],
          "reason":null,"observed_at":"2026-12-11T17:00:00Z"}
         """
     #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: answer) == ["ttys068", "ttys072"])
@@ -34,7 +34,8 @@ import Testing
         "session_name": "chat-340c3d8dc1ea432d", "window": "@163", "pane": "%163", "tty": "ttys069", "pid": 98111, \
         "socket": "/private/tmp/tmux-501/default"}, "reason": "mapped"}
         """
-    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: mapped) == ["ttys068"])
+    // That answer predates full_window: without proof the pane fills the client's window, no match.
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: mapped) == [])
     let notAPane = #"{"version": 1, "pane_tty": "ttys099", "clients": [], "observed_at": 1797008440.6688251, "reason": "not-a-pane"}"#
     #expect(Tmux.clientDevices(showingPaneOn: "ttys099", mapOutput: notAPane) == [])
 }
@@ -99,4 +100,85 @@ private struct OnPane: AgentSessionSource {
     let listing = "claude\t/dev/ttys068\nclaude\t/dev/ttys070\nSoven\t/dev/ttys012\n"
     #expect(GhosttyTerminals.devices(inWindowsTitled: "claude", listing: listing) == ["ttys068", "ttys070"])
     #expect(GhosttyTerminals.devices(inWindowsTitled: "nothing", listing: listing) == [])
+}
+
+// Astra review of abf236d, P1: a client showing the pane in a split also shows its neighbour, whose
+// text must not be painted as this session's. Only a pane that fills the client's window counts.
+@Test func aClientCountsOnlyWhenThePaneFillsItsWindow() {
+    let answer = """
+        {"version":1,"pane_tty":"ttys069","clients":[{"tty":"ttys068","full_window":true},
+        {"tty":"ttys070","full_window":false},{"tty":"ttys071"},{"tty":"ttys072","full_window":"yes"}]}
+        """
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: answer) == ["ttys068"])
+}
+
+private final class Mapping: @unchecked Sendable {
+    private let lock = NSLock()
+    private var clients: [String] = []
+    private var asked = 0
+    func set(_ new: [String]) { lock.lock(); clients = new; lock.unlock() }
+    func answer(_ pane: String) -> [String] { lock.lock(); defer { lock.unlock() }; asked += 1; return pane == "ttys069" ? clients : [] }
+    var calls: Int { lock.lock(); defer { lock.unlock() }; return asked }
+}
+
+private func tmuxFixture(_ mapping: Mapping) throws -> (AdapterRegistry, Highlight, String, FakeClaudeHome) {
+    let fake = try FakeClaudeHome()
+    try fake.addSession(id: "sess-t", cwd: "/tmp/project-t", title: "Mapping keyboard shortcuts", messages: sampleMessages)
+    let adapter = AgentSessionAdapter(
+        id: "claude-code", source: OnPane(base: ClaudeSessionIndex(home: fake.home)), tmuxClients: { mapping.answer($0) })
+    let registry = AdapterRegistry(adapters: [TerminalAdapter(children: [adapter]), GenericAdapter()])
+    let screen = renderForTerminal(sampleMessages[3].1, width: 400)
+    let quote = "The highlight lives in your database, and whether"
+    let range = try #require(screen.range(of: quote))
+    let highlight = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
+                appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "claude", documentURL: nil)))
+    return (registry, highlight, screen, fake)
+}
+
+// Astra review of abf236d, P1: switching a tmux client to another session keeps its tty. The pane it
+// shows is asked fresh for every decision, so the switch is seen at once.
+@Test func aClientSwitchedToAnotherSessionStopsMatchingAtOnce() throws {
+    let mapping = Mapping()
+    mapping.set(["ttys068"])
+    let (registry, highlight, screen, fake) = try tmuxFixture(mapping)
+    defer { fake.remove() }
+    var window = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "claude", documentURL: nil, fragments: [screen])
+    window.terminalDevice = "ttys068"
+    #expect(registry.paintMatches([highlight], in: window).count == 1)
+    mapping.set([])  // the client now shows another session, with the same words on screen
+    #expect(registry.paintMatches([highlight], in: window).isEmpty)
+}
+
+@Test func aWindowOnTheSessionsOwnTerminalNeverAsksTmux() throws {
+    let mapping = Mapping()
+    let (registry, highlight, screen, fake) = try tmuxFixture(mapping)
+    defer { fake.remove() }
+    var window = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "claude", documentURL: nil, fragments: [screen])
+    window.terminalDevice = "ttys069"
+    #expect(registry.paintMatches([highlight], in: window).count == 1)
+    #expect(mapping.calls == 0)
+}
+
+// Astra review, P2: adapters built for tests must not reach the user's real tmux or Star Command map.
+@Test func anAdapterBuiltFromASourceAsksNoRealTmuxUnlessGivenOne() {
+    let adapter = AgentSessionAdapter(id: "claude-code", source: ClaudeSessionIndex(home: URL(fileURLWithPath: "/nonexistent")))
+    #expect(adapter.tmuxClients("ttys069") == [])
+}
+
+// Astra review, P2: a helper's output is read while it runs, and one deadline covers all of it.
+@Test func aHelpersLargeOutputIsReadWhileItRuns() {
+    let output = TerminalProcess.output(of: "/usr/bin/python3", ["-c", "import sys; sys.stdout.write('x' * (1 << 20))"])
+    #expect(output?.count == 1 << 20)
+}
+
+@Test func aHelperThatLeavesItsOutputOpenIsGivenUpAtTheDeadline() {
+    let started = Date()
+    let output = TerminalProcess.output(
+        of: "/usr/bin/python3",
+        ["-c", "import subprocess, sys; print('hi', flush=True); subprocess.Popen(['/bin/sleep', '3'])"], timeout: 0.5)
+    #expect(Date().timeIntervalSince(started) < 1.5)
+    #expect(output == nil)
 }

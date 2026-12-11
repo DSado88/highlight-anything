@@ -217,7 +217,8 @@ public enum PaintComputer {
         let started = Date()
         let scan = WindowReader.readAll(
             app: app, onScreen: onScreen, skipBusy: skipBusy,
-            wanted: { title, document in registry.couldAppear(highlights, inWindowTitled: title, documentURL: document) })
+            wanted: { title, document in registry.couldAppear(highlights, inWindowTitled: title, documentURL: document) },
+            windowDevices: { bundleID, title in registry.windowDevices(bundleID: bundleID, title: title) })
         // A session's terminal is looked up once per pass, however many highlights share it.
         var grids: [String: (grid: TerminalGrid, pid: pid_t)?] = [:]
         var openGrids: [TerminalGrid]?

@@ -121,7 +121,7 @@ public enum WindowReader {
     /// `wanted`, given a window's title and document, says whether its text is worth reading at all.
     public static func readAll(
         app: NSRunningApplication, onScreen: Set<CGWindowID>? = nil, skipBusy: Bool = false,
-        wanted: ((String, String?) -> Bool)? = nil
+        wanted: ((String, String?) -> Bool)? = nil, windowDevices: ((String, String) -> Set<String>?)? = nil
     ) -> Scan {
         guard let bundleID = app.bundleIdentifier, canRead(bundleID: bundleID) else { return Scan() }
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
@@ -142,7 +142,7 @@ public enum WindowReader {
             }
             // A window no saved highlight could be in is passed over without reading its text.
             if let wanted, !wanted(title, ScreenCapture.string(window, kAXDocumentAttribute as String)) { continue }
-            guard var reading = read(app: app, window: window) else {
+            guard var reading = read(app: app, window: window, windowDevices: windowDevices) else {
                 scan.unread.append(identifier)
                 continue
             }
@@ -179,7 +179,9 @@ public enum WindowReader {
         }
     }
 
-    static func read(app: NSRunningApplication, window: AXUIElement) -> WindowReading? {
+    static func read(
+        app: NSRunningApplication, window: AXUIElement, windowDevices: ((String, String) -> Set<String>?)? = nil
+    ) -> WindowReading? {
         _ = ScreenCapture.shortTimeouts
         guard let bundleID = app.bundleIdentifier, canRead(bundleID: bundleID), let windowFrame = frame(window) else { return nil }
         let recipe = recipe(for: bundleID)
@@ -242,16 +244,14 @@ public enum WindowReader {
         // A terminal window's device, from its size: what ties a window to the session running in it
         // when its title does not say.
         // When windows of the same size leave it open, the app's own list of its window's ttys decides.
-        if let knownDevices = TerminalAdapter.knownDevices(bundleID: bundleID, title: title), elements.count == 1,
-            let area = frame(elements[0])
-        {
+        if TerminalAdapter.bundleIDs.contains(bundleID), elements.count == 1, let area = frame(elements[0]) {
             let device = { (within: Set<String>?) in
                 TerminalGrid.device(
                     lines: texts[0].components(separatedBy: "\n").count, frame: area, scale: PaintComputer.scale(at: area),
                     padding: PaintComputer.padding(for: bundleID, ghosttyPadding: PaintComputer.terminalPadding),
                     among: TerminalGrid.allOpenRecently(), within: within)
             }
-            snapshot.terminalDevice = device(nil) ?? knownDevices().flatMap(device)
+            snapshot.terminalDevice = device(nil) ?? windowDevices?(bundleID, title).flatMap(device)
         }
         return WindowReading(
             snapshot: snapshot, elements: elements, window: window, frame: windowFrame, processID: app.processIdentifier,

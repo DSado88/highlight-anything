@@ -15,12 +15,8 @@ public struct TerminalAdapter: HighlightAdapter {
         self.children = children
     }
 
-    /// For a terminal app's window, a way to ask which ttys the app itself says that window shows
-    /// (nil from it when the app cannot say). Nil for an app that is not a terminal.
-    public static func knownDevices(bundleID: String, title: String) -> (() -> Set<String>?)? {
-        guard bundleIDs.contains(bundleID) else { return nil }
-        guard bundleID == "com.mitchellh.ghostty" else { return { nil } }
-        return { GhosttyTerminals.devices(inWindowsTitled: title) }
+    public func windowDevices(bundleID: String, title: String) -> Set<String>? {
+        bundleID == "com.mitchellh.ghostty" ? GhosttyTerminals.devices(inWindowsTitled: title) : nil
     }
 
     /// Whether a terminal's title says an agent in it is working. Agents put a glyph at the start
@@ -140,11 +136,11 @@ public struct AgentSessionAdapter: HighlightAdapter {
     public let version = 1
     public var source: any AgentSessionSource
     private var index: any AgentSessionSource { source }
-    /// Which terminals show each running session, kept for two seconds: its own tty, and the
-    /// ttys of the tmux clients showing its pane when it runs inside tmux.
-    private let devices = Expiring<String, Set<String>>(lifetime: 2)
-    /// The tmux client ttys showing the pane on a tty.
-    private let tmuxClients: @Sendable (String) -> [String]
+    /// Which terminal each running session is on, kept for two seconds.
+    private let devices = Expiring<String, String?>(lifetime: 2)
+    /// The tmux client ttys whose whole window shows the pane on a tty. Asked fresh for every decision:
+    /// a client switched to another session keeps its tty.
+    let tmuxClients: @Sendable (String) -> [String]
 
     /// Claude Code, reading `~/.claude`.
     public init(index: ClaudeSessionIndex = ClaudeSessionIndex()) {
@@ -155,7 +151,7 @@ public struct AgentSessionAdapter: HighlightAdapter {
 
     public init(
         id: String, source: any AgentSessionSource,
-        tmuxClients: @escaping @Sendable (String) -> [String] = { Tmux.clientDevices(showingPaneOn: $0) }
+        tmuxClients: @escaping @Sendable (String) -> [String] = { _ in [] }
     ) {
         self.id = id
         self.source = source
@@ -164,7 +160,7 @@ public struct AgentSessionAdapter: HighlightAdapter {
 
     /// Codex, reading `~/.codex`.
     public static func codex(home: URL? = nil) -> AgentSessionAdapter {
-        AgentSessionAdapter(id: "codex", source: CodexSessionIndex(home: home))
+        AgentSessionAdapter(id: "codex", source: CodexSessionIndex(home: home), tmuxClients: { Tmux.clientDevices(showingPaneOn: $0) })
     }
 
     public func terminalProcess(for highlight: Highlight) -> Int32? {
@@ -352,10 +348,9 @@ public struct AgentSessionAdapter: HighlightAdapter {
             guard
                 named
                     || window.terminalDevice.map({ device in
-                        devices.value(for: locator.sessionID) {
-                            guard let own = source.terminalDevice(sessionID: locator.sessionID) else { return [] }
-                            return Set([own] + tmuxClients(own))
-                        }.contains(device)
+                        guard let own = devices.value(for: locator.sessionID, make: { source.terminalDevice(sessionID: locator.sessionID) })
+                        else { return false }
+                        return device == own || tmuxClients(own).contains(device)
                     }) == true
             else { return nil }
         } else {
