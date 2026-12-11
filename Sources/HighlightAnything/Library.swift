@@ -186,7 +186,7 @@ struct LibraryView: View {
                 .font(.system(.title2, design: .serif))
             Text(
                 model.everything.isEmpty
-                    ? "Select text in any app and press ⌘⇧H. It will be waiting for you here."
+                    ? "Select text in any app and press ⌃⇧H. It will be waiting for you here."
                     : "No highlights match. Try other words, or pick All highlights."
             )
             .foregroundStyle(.secondary)

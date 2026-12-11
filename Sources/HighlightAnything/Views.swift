@@ -31,14 +31,14 @@ struct HighlightListView: View {
                         if let url = URL(string: address) { NSWorkspace.shared.open(url) }
                     })
             }
-            if model.hotkeyTaken { notice("⌘⇧H is already used by another app, so the shortcut is off.", button: nil, action: {}) }
+            if model.hotkeyTaken { notice("⌃⇧H is already used by another app, so the shortcut is off.", button: nil, action: {}) }
             if let problem = model.problem { notice(problem, button: nil, action: {}) }
             if model.highlights.isEmpty {
                 VStack(spacing: 6) {
                     Spacer()
                     Text(model.query.isEmpty ? "No highlights yet" : "No highlights match").font(.headline)
                     if model.query.isEmpty {
-                        Text("Select text in any app and press ⌘⇧H.").foregroundStyle(.secondary)
+                        Text("Select text in any app and press ⌃⇧H.").foregroundStyle(.secondary)
                     }
                     Spacer()
                 }

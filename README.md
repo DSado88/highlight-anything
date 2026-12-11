@@ -1,6 +1,6 @@
 # Highlight Anything
 
-Select text in any Mac app, press ⌘⇧H, and it is saved as a durable highlight you can click to go back to.
+Select text in any Mac app, press ⌃⇧H, and it is saved as a durable highlight you can click to go back to.
 
 Working title. Early MVP. [MIT licensed](LICENSE).
 
@@ -36,8 +36,8 @@ claude mcp add --scope user highlights -- ~/Programs/highlight-anything/build/hl
 
 The same shortcut edits what is already saved:
 
-- Select text that **overlaps** a highlight and press ⌘⇧H: the highlight grows to cover both. A selection that bridges two highlights joins them.
-- Select text **inside** a highlight (or the same text again) and press ⌘⇧H: the highlight is removed.
+- Select text that **overlaps** a highlight and press ⌃⇧H: the highlight grows to cover both. A selection that bridges two highlights joins them.
+- Select text **inside** a highlight (or the same text again) and press ⌃⇧H: the highlight is removed.
 
 Every painted highlight under the mouse shows a remove button, in any app. It also shows a grip at each end wherever the app can say where its characters are (terminals, Messages, Outlook, Teams, Electron apps): drag a grip to grow or shrink the highlight. Every adapter applies the same rule: the new edges must be in the same place as before (the same message, bubble, email or page, as that adapter defines it), and the highlight keeps its colour, note and label. A highlight that has just moved with scrolling text gets its grips back once a fresh read has placed it.
 
@@ -56,7 +56,7 @@ hl marks                # what is up now
 hl clear                # take them all down (or --label 2 for one)
 ```
 
-Pointers are drawn with an outline, a numbered badge and the note, in one of six colours (yellow, blue, green, orange, red, purple). They belong to the agent: they are not listed with your highlights, your ⌘⇧H never edits them, and they remove themselves after 30 minutes unless given `--keep`. "Clear Claude's marks" in the menu removes them all. A pending pointer is placed by its words alone, so it needs at least 24 letters and digits and is painted only where those words appear once.
+Pointers are drawn with an outline, a numbered badge and the note, in one of six colours (yellow, blue, green, orange, red, purple). They belong to the agent: they are not listed with your highlights, your ⌃⇧H never edits them, and they remove themselves after 30 minutes unless given `--keep`. "Clear Claude's marks" in the menu removes them all. A pending pointer is placed by its words alone, so it needs at least 24 letters and digits and is painted only where those words appear once.
 
 ## Painting
 

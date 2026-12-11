@@ -157,7 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 model: model, open: { [weak self] in self?.open($0) }, openLibrary: { [weak self] in self?.showLibrary() },
                 quit: { NSApp.terminate(nil) }))
 
-        hotkey = Hotkey(keyCode: kVK_ANSI_H, modifiers: cmdKey | shiftKey) { [weak self] in
+        hotkey = Hotkey(keyCode: kVK_ANSI_H, modifiers: controlKey | shiftKey) { [weak self] in
             Task { @MainActor in self?.captureSelection() }
         }
         model.hotkeyTaken = hotkey == nil
