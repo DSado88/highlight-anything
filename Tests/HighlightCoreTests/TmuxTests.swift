@@ -40,6 +40,18 @@ import Testing
     #expect(Tmux.clientDevices(showingPaneOn: "ttys099", mapOutput: notAPane) == [])
 }
 
+@Test func theSharedTerminalMapsRealFullWindowAnswerIsRead() {
+    // Recorded from the candidate terminal_map.py with full_window, on this Mac, 2026-12-11.
+    let mapped = """
+        {"version": 1, "pane_tty": "ttys069", "clients": [{"tty": "ttys068", "pane": "%163", "session": "$163", \
+        "socket": "/private/tmp/tmux-501/default", "full_window": true}], "observed_at": 1797009108.2319438, "pane": \
+        {"session": "$163", "session_name": "chat-340c3d8dc1ea432d", "window": "@163", "pane": "%163", "tty": "ttys069", \
+        "pid": 98111, "pane_active": true, "window_panes": 1, "window_zoomed": false, "socket": \
+        "/private/tmp/tmux-501/default"}, "reason": "mapped"}
+        """
+    #expect(Tmux.clientDevices(showingPaneOn: "ttys069", mapOutput: mapped) == ["ttys068"])
+}
+
 @Test func theSharedTerminalMapIsAskedForExactlyThePane() {
     let arguments = Tmux.mapArguments(paneDevice: "ttys069")
     #expect(arguments.last(where: { $0.hasSuffix("terminal_map.py") }) != nil)
