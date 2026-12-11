@@ -289,6 +289,8 @@ public enum ScreenCapture {
             for type in item.types { contents[type] = item.data(forType: type) }
             return contents
         }
+        // Copy pressed while the hotkey's ⌃⇧ are still down is read as ⌃⇧⌘C by some apps.
+        _ = ModifierRelease.wait()
         let before = pasteboard.changeCount
         let source = CGEventSource(stateID: .combinedSessionState)
         let keyC: CGKeyCode = 8
