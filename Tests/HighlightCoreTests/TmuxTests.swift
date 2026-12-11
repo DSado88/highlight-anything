@@ -252,3 +252,29 @@ private func tmuxFixture(_ mapping: Mapping) throws -> (AdapterRegistry, Highlig
     _ = registry.paintMatches([highlight, second, third], in: window)
     #expect(mapping.calls == 1)
 }
+
+// Astra fourth pass, P2: an answer shared within a read belongs to the adapter that asked: another
+// adapter with its own lookup, on the same tty, must ask its own.
+@Test func adaptersWithTheirOwnLookupsDoNotShareAnswers() throws {
+    let fake = try FakeClaudeHome()
+    defer { fake.remove() }
+    try fake.addSession(id: "sess-t", cwd: "/tmp/project-t", title: "Mapping keyboard shortcuts", messages: sampleMessages)
+    let allow = AgentSessionAdapter(id: "allow", source: OnPane(base: ClaudeSessionIndex(home: fake.home)), tmuxClients: { _ in ["ttys068"] })
+    let deny = AgentSessionAdapter(id: "deny", source: OnPane(base: ClaudeSessionIndex(home: fake.home)), tmuxClients: { _ in [] })
+    let registry = AdapterRegistry(adapters: [TerminalAdapter(children: [allow, deny]), GenericAdapter()])
+    let screen = renderForTerminal(sampleMessages[3].1, width: 400)
+    let quote = "The highlight lives in your database, and whether"
+    let range = try #require(screen.range(of: quote))
+    var first = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
+                appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "claude", documentURL: nil)))
+    first.adapterID = "allow"
+    var second = first
+    second.id = "second"
+    second.adapterID = "deny"
+    var window = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "claude", documentURL: nil, fragments: [screen])
+    window.terminalDevice = "ttys068"
+    #expect(registry.paintMatches([first, second], in: window).map(\.highlightID) == [first.id])
+}

@@ -406,6 +406,11 @@ public enum PaintComputer {
     /// full read. This is what keeps paint attached while the window scrolls: a handful of
     /// position lookups instead of a walk over the whole window. Nil when nothing is known.
     public static func follow(windowID: CGWindowID, highlights: [Highlight], registry: AdapterRegistry) -> Painting? {
+        // One read of the window: its highlights share whatever is asked about which session it shows.
+        ReadScope.run { followOnce(windowID: windowID, highlights: highlights, registry: registry) }
+    }
+
+    private static func followOnce(windowID: CGWindowID, highlights: [Highlight], registry: AdapterRegistry) -> Painting? {
         followLock.lock()
         let known = followedWindows[windowID]
         followLock.unlock()

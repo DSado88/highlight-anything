@@ -508,10 +508,12 @@ final class Painter {
         let saved = highlights()
         let registry = registry
         let seen = applied
+        let began = generation
         follower.async { [weak self] in
             let painting = PaintComputer.follow(windowID: windowID, highlights: saved, registry: registry)
             DispatchQueue.main.async {
-                guard let self, let painting, self.enabled, self.drag == nil, !self.scrolling.contains(windowID), self.applied == seen
+                guard let self, let painting, self.enabled, self.drag == nil, !self.scrolling.contains(windowID), self.applied == seen,
+                    self.generation == began
                 else { return }
                 self.base[windowID] = painting
                 self.motion[windowID] = nil

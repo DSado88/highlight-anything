@@ -141,6 +141,8 @@ public struct AgentSessionAdapter: HighlightAdapter {
     /// The tmux client ttys whose whole window shows the pane on a tty. Asked fresh for every decision:
     /// a client switched to another session keeps its tty.
     let tmuxClients: @Sendable (String) -> [String]
+    /// Names this adapter's answers within a read, so another adapter's lookup is never taken for its own.
+    private let lookupName = UUID().uuidString
 
     /// Claude Code, reading `~/.claude`.
     public init(index: ClaudeSessionIndex = ClaudeSessionIndex()) {
@@ -351,7 +353,7 @@ public struct AgentSessionAdapter: HighlightAdapter {
                     || window.terminalDevice.map({ device in
                         guard let own = devices.value(for: locator.sessionID, make: { source.terminalDevice(sessionID: locator.sessionID) })
                         else { return false }
-                        return device == own || ReadScope.memo("tmux-clients:" + own) { tmuxClients(own) }.contains(device)
+                        return device == own || ReadScope.memo("tmux-clients:\(lookupName):\(own)") { tmuxClients(own) }.contains(device)
                     }) == true
             else { return false }
         } else {
