@@ -364,3 +364,29 @@ private func tmuxFixture(_ mapping: Mapping) throws -> (AdapterRegistry, Highlig
     let registry = AdapterRegistry(adapters: [GenericAdapter()])
     #expect(!registry.couldAppear([generic], inWindowTitled: "anything", documentURL: nil))
 }
+
+// Astra review of 778e057, P1: when one chat's registrations disagree on folder, merging them must keep
+// the best evidence, so a different chat with the same words is never made the only match.
+@Test func mergingAChatsRegistrationsKeepsItsBestEvidence() throws {
+    let fake = try FakeClaudeHome()
+    defer { fake.remove() }
+    try fake.addSession(id: "sess-a", cwd: "/tmp/old-directory", title: "Shared title", messages: sampleMessages)
+    try fake.addSession(id: "sess-b", cwd: "/tmp/current-directory", title: "Shared title", messages: sampleMessages)
+    let pid = Int(ProcessInfo.processInfo.processIdentifier)
+    for (name, cwd) in [("0-a-old", "/tmp/old-directory"), ("1-a-current", "/tmp/current-directory")] {
+        let registration: [String: Any] = ["pid": pid, "sessionId": "sess-a", "cwd": cwd]
+        try JSONSerialization.data(withJSONObject: registration).write(to: fake.home.appendingPathComponent("sessions/\(name).json"))
+    }
+    try? FileManager.default.removeItem(at: fake.home.appendingPathComponent("sessions/sess-a.json"))
+    let registry = AdapterRegistry.standard(claudeHome: fake.home, messagesDatabase: nil, codexHome: noCodex)
+    let screen = renderForTerminal(sampleMessages[3].1, width: 400)
+    let quote = "The highlight lives in your database, and whether"
+    let range = try #require(screen.range(of: quote))
+    let highlight = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
+                appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "✳ Shared title",
+                documentURL: "file:///tmp/current-directory/")))
+    #expect(highlight.adapterID != "claude-code")  // A and B are tied: never guess
+}

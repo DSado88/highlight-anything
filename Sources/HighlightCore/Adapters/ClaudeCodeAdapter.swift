@@ -213,7 +213,10 @@ public struct AgentSessionAdapter: HighlightAdapter {
 
     public func claim(_ context: CaptureContext) -> Claim? {
         guard TerminalAdapter.bundleIDs.contains(context.appBundleID) else { return nil }
-        let candidates = index.candidates(workingDirectory: context.documentURL)
+        // A chat resumed in a second terminal is registered by both processes: one conversation, counted
+        // once, by whichever registration matches this window best.
+        let candidates = Dictionary(grouping: index.candidates(workingDirectory: context.documentURL), by: \.sessionID).values
+            .compactMap { $0.max { rank($0, context) < rank($1, context) } }
         let groups = Dictionary(grouping: candidates) { rank($0, context) }
         for rank in groups.keys.sorted(by: >) {
             let group = groups[rank] ?? []
