@@ -20,6 +20,10 @@ public struct ReadWatchdog: Sendable {
 
     public func allows(_ pid: pid_t, now: TimeInterval) -> Bool { now >= (benchedUntil[pid] ?? -.infinity) }
 
+    /// Lets the app be read once more now, as after a capture that must be painted. Its strikes stay,
+    /// so if that read is slow too it is benched again, for longer.
+    public mutating func pardon(_ pid: pid_t) { benchedUntil[pid] = nil }
+
     /// Records how long a read of the app took. True if this read got it benched.
     @discardableResult
     public mutating func record(_ pid: pid_t, seconds: TimeInterval, now: TimeInterval) -> Bool {

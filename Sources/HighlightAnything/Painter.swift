@@ -50,6 +50,9 @@ final class Painter {
     private var runningListedAt = Date.distantPast
     private var runningFor = Set<String>()
     private var forceAll = true
+    /// Set when the saved highlights change (a capture, an edit): the next read ignores slow-read benches,
+    /// so a new highlight is painted at once.
+    private var pardonBenched = false
 
     // Stacking
     private var overlays: [CGWindowID: Overlay] = [:]
@@ -158,6 +161,12 @@ final class Painter {
     }
 
     /// Something changed that makes work in flight worthless (a scroll, an edit, a new Space).
+    /// The saved highlights changed: read everything at once, even apps benched for slow reads.
+    func highlightsChanged() {
+        pardonBenched = true
+        invalidate()
+    }
+
     func invalidate() {
         generation += 1
         forceAll = true
@@ -226,6 +235,10 @@ final class Painter {
         let now = Date()
         let everything = forceAll
         forceAll = false
+        if pardonBenched {
+            pardonBenched = false
+            for app in apps { watchdog.pardon(app.processIdentifier) }
+        }
         let uptime = ProcessInfo.processInfo.systemUptime
         let frames: (CGWindowID) -> Int? = { [pixels] in pixels.frames($0) }
         let due = apps.filter {

@@ -169,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.model.reload()
         }
         // A capture, an edit or a delete changes what should be painted: repaint at once.
-        model.highlightsChanged = { [weak painter] in painter?.invalidate() }
+        model.highlightsChanged = { [weak painter] in painter?.highlightsChanged() }
         painter.delete = { [weak self] id in
             try? self?.model.store?.delete(id)
             self?.model.reload()

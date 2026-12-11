@@ -4,6 +4,20 @@ import Testing
 @testable import HighlightCore
 
 @Suite struct ReadWatchdogTests {
+    // QA (2026-12-11, Fable): after a capture the app must be read at once to paint it, even while
+    // benched for slow reads, or a new highlight shows up only minutes later. Pardoning one read keeps
+    // the strikes, so a slow pardoned read benches it again for longer.
+    @Test func aPardonedAppIsReadOnceButKeepsItsStrikes() {
+        var watchdog = ReadWatchdog(hangAfter: 0.8, benchFor: 15, longestBench: 120)
+        watchdog.record(42, seconds: 1.2, now: 100)
+        #expect(!watchdog.allows(42, now: 101))
+        watchdog.pardon(42)
+        #expect(watchdog.allows(42, now: 101))
+        watchdog.record(42, seconds: 1.2, now: 102)
+        #expect(!watchdog.allows(42, now: 102 + 29))  // second strike: 30 s
+        #expect(watchdog.allows(42, now: 102 + 30.1))
+    }
+
     @Test func aQuickAppIsAlwaysRead() {
         var watchdog = ReadWatchdog()
         watchdog.record(42, seconds: 0.05, now: 0)
