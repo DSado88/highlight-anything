@@ -178,8 +178,10 @@ public struct AgentSessionAdapter: HighlightAdapter {
             let titles = [source.currentTitle(sessionPath: locator.sessionPath), locator.title].compactMap { $0 }
             // The session's own folder lets a hand-titled window through, to be matched by device.
             // A window that reports no folder cannot be ruled out either: its device may still match.
+            // A tmux client showing the session's pane full-window keeps the title and folder of the shell
+            // that attached it, so it too is let through, to be matched by its device in `locate`.
             return titles.contains { $0.count >= 4 && title.contains($0) } || documentURL == nil
-                || ClaudeSessionIndex.samePath(locator.workingDirectory, documentURL)
+                || ClaudeSessionIndex.samePath(locator.workingDirectory, documentURL) || !attachedClients(locator).isEmpty
         }
         return ClaudeSessionIndex.samePath(locator.workingDirectory, documentURL)
     }
@@ -333,6 +335,16 @@ public struct AgentSessionAdapter: HighlightAdapter {
         return result as String
     }
 
+    /// The tmux client ttys showing the session's pane full-window, asked once per read.
+    private func attachedClients(_ own: String) -> [String] {
+        ReadScope.memo("tmux-clients:\(lookupName):\(own)") { tmuxClients(own) }
+    }
+
+    private func attachedClients(_ locator: ClaudeLocator) -> [String] {
+        guard let own = devices.value(for: locator.sessionID, make: { source.terminalDevice(sessionID: locator.sessionID) }) else { return [] }
+        return attachedClients(own)
+    }
+
     public func stillShows(_ highlight: Highlight, in window: WindowSnapshot) -> Bool {
         guard let locator = try? JSONDecoder().decode(ClaudeLocator.self, from: Data(highlight.locator.utf8)) else { return false }
         return shows(locator, in: window)
@@ -353,7 +365,7 @@ public struct AgentSessionAdapter: HighlightAdapter {
                     || window.terminalDevice.map({ device in
                         guard let own = devices.value(for: locator.sessionID, make: { source.terminalDevice(sessionID: locator.sessionID) })
                         else { return false }
-                        return device == own || ReadScope.memo("tmux-clients:\(lookupName):\(own)") { tmuxClients(own) }.contains(device)
+                        return device == own || attachedClients(own).contains(device)
                     }) == true
             else { return false }
         } else {

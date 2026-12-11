@@ -278,3 +278,17 @@ private func tmuxFixture(_ mapping: Mapping) throws -> (AdapterRegistry, Highlig
     window.terminalDevice = "ttys068"
     #expect(registry.paintMatches([first, second], in: window).map(\.highlightID) == [first.id])
 }
+
+// Live check with the shared map (2026-12-11): the outer Ghostty window keeps the folder and title of
+// the shell that ran `tmux attach`, so neither matched the session and the window was never read.
+// A session that a tmux client shows full-window lets windows through to be read; painting still
+// needs the window's own device to be that client.
+@Test func aWindowAttachedToTheSessionsPaneIsReadWhateverItsTitleAndFolder() throws {
+    let mapping = Mapping()
+    mapping.set(["ttys014"])
+    let (registry, highlight, _, fake) = try tmuxFixture(mapping)
+    defer { fake.remove() }
+    #expect(registry.couldAppear([highlight], inWindowTitled: "Terminal mapping live check", documentURL: "file:///tmp/elsewhere/"))
+    mapping.set([])
+    #expect(!registry.couldAppear([highlight], inWindowTitled: "Terminal mapping live check", documentURL: "file:///tmp/elsewhere/"))
+}
