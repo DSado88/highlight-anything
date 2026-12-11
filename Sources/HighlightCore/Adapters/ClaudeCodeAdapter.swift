@@ -144,25 +144,41 @@ public struct AgentSessionAdapter: HighlightAdapter {
     /// Names this adapter's answers within a read, so another adapter's lookup is never taken for its own.
     private let lookupName = UUID().uuidString
 
+    /// Which tmux clients show each session's pane, for choosing which windows to read only: learned in
+    /// the background so a paint pass never waits on it, and never taken as proof for painting.
+    private let discovery = BackgroundAnswers(lifetime: 1)
+    /// True in the app: discovery answers from what was last learned. False in tests: asked at once.
+    let discoversInBackground: Bool
+
     /// Claude Code, reading `~/.claude`.
-    public init(index: ClaudeSessionIndex = ClaudeSessionIndex()) {
+    public init(
+        index: ClaudeSessionIndex = ClaudeSessionIndex(),
+        tmuxClients: @escaping @Sendable (String) -> [String] = { Tmux.clientDevices(showingPaneOn: $0) },
+        discoversInBackground: Bool = true
+    ) {
         self.id = "claude-code"
         self.source = index
-        self.tmuxClients = { Tmux.clientDevices(showingPaneOn: $0) }
+        self.tmuxClients = tmuxClients
+        self.discoversInBackground = discoversInBackground
     }
 
     public init(
-        id: String, source: any AgentSessionSource,
-        tmuxClients: @escaping @Sendable (String) -> [String] = { _ in [] }
+        id: String, source: any AgentSessionSource, tmuxClients: @escaping @Sendable (String) -> [String] = { _ in [] },
+        discoversInBackground: Bool = false
     ) {
         self.id = id
         self.source = source
         self.tmuxClients = tmuxClients
+        self.discoversInBackground = discoversInBackground
     }
 
     /// Codex, reading `~/.codex`.
-    public static func codex(home: URL? = nil) -> AgentSessionAdapter {
-        AgentSessionAdapter(id: "codex", source: CodexSessionIndex(home: home), tmuxClients: { Tmux.clientDevices(showingPaneOn: $0) })
+    public static func codex(
+        home: URL? = nil, tmuxClients: @escaping @Sendable (String) -> [String] = { Tmux.clientDevices(showingPaneOn: $0) },
+        discoversInBackground: Bool = true
+    ) -> AgentSessionAdapter {
+        AgentSessionAdapter(
+            id: "codex", source: CodexSessionIndex(home: home), tmuxClients: tmuxClients, discoversInBackground: discoversInBackground)
     }
 
     public func terminalProcess(for highlight: Highlight) -> Int32? {
@@ -181,7 +197,7 @@ public struct AgentSessionAdapter: HighlightAdapter {
             // A tmux client showing the session's pane full-window keeps the title and folder of the shell
             // that attached it, so it too is let through, to be matched by its device in `locate`.
             return titles.contains { $0.count >= 4 && title.contains($0) } || documentURL == nil
-                || ClaudeSessionIndex.samePath(locator.workingDirectory, documentURL) || !attachedClients(locator).isEmpty
+                || ClaudeSessionIndex.samePath(locator.workingDirectory, documentURL) || !discovered(locator).isEmpty
         }
         return ClaudeSessionIndex.samePath(locator.workingDirectory, documentURL)
     }
@@ -340,9 +356,11 @@ public struct AgentSessionAdapter: HighlightAdapter {
         ReadScope.memo("tmux-clients:\(lookupName):\(own)") { tmuxClients(own) }
     }
 
-    private func attachedClients(_ locator: ClaudeLocator) -> [String] {
+    /// For choosing windows to read only: never proof that a window shows the session.
+    private func discovered(_ locator: ClaudeLocator) -> [String] {
         guard let own = devices.value(for: locator.sessionID, make: { source.terminalDevice(sessionID: locator.sessionID) }) else { return [] }
-        return attachedClients(own)
+        guard discoversInBackground else { return tmuxClients(own) }
+        return discovery.value(for: own) { tmuxClients(own) } ?? []
     }
 
     public func stillShows(_ highlight: Highlight, in window: WindowSnapshot) -> Bool {

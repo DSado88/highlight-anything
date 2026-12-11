@@ -158,3 +158,34 @@ enum Automation {
         return AEDeterminePermissionToAutomateTarget(descriptor, typeWildCard, typeWildCard, false) == noErr
     }
 }
+
+/// Answers worked out in the background: asking returns what was last learned at once, and starts
+/// learning it again when that is older than `lifetime`. Nil until something has been learned.
+final class BackgroundAnswers: @unchecked Sendable {
+    let lifetime: TimeInterval
+    private let lock = NSLock()
+    private var learned: [String: (at: Date, value: [String])] = [:]
+    private var asking: Set<String> = []
+    private let queue = DispatchQueue(label: "HighlightCore.BackgroundAnswers", qos: .utility)
+
+    init(lifetime: TimeInterval) { self.lifetime = lifetime }
+
+    func value(for key: String, make: @escaping @Sendable () -> [String]) -> [String]? {
+        lock.lock()
+        let known = learned[key]
+        let due = (known.map { Date().timeIntervalSince($0.at) >= lifetime } ?? true) && !asking.contains(key)
+        if due { asking.insert(key) }
+        lock.unlock()
+        if due {
+            queue.async { [self] in
+                let value = make()
+                lock.lock()
+                learned[key] = (Date(), value)
+                asking.remove(key)
+                if learned.count > 64 { learned = learned.filter { $0.key == key } }
+                lock.unlock()
+            }
+        }
+        return known?.value
+    }
+}

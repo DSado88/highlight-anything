@@ -292,3 +292,42 @@ private func tmuxFixture(_ mapping: Mapping) throws -> (AdapterRegistry, Highlig
     mapping.set([])
     #expect(!registry.couldAppear([highlight], inWindowTitled: "Terminal mapping live check", documentURL: "file:///tmp/elsewhere/"))
 }
+
+// Astra sixth pass, P1: what discovery learned before a window's text was read is never proof for
+// that text. Matching asks again after the read.
+@Test func discoveryNeverAuthorisesTheTextReadAfterIt() throws {
+    let mapping = Mapping()
+    mapping.set(["ttys068"])
+    let (registry, highlight, screen, fake) = try tmuxFixture(mapping)
+    defer { fake.remove() }
+    #expect(registry.couldAppear([highlight], inWindowTitled: "elsewhere", documentURL: "file:///tmp/elsewhere/"))
+    mapping.set([])  // the client switched while windows were being read
+    var window = WindowSnapshot(appBundleID: "com.mitchellh.ghostty", title: "elsewhere", documentURL: "file:///tmp/elsewhere/", fragments: [screen])
+    window.terminalDevice = "ttys068"
+    #expect(registry.paintMatches([highlight], in: window).isEmpty)
+}
+
+// Astra sixth pass, P2: in the app, discovery is answered from what was last learned and refreshed in
+// the background, so a paint pass never waits on the map to decide which windows to read.
+@Test func backgroundDiscoveryNeverWaitsOnTheMap() async throws {
+    let answers = BackgroundAnswers(lifetime: 1)
+    let started = Date()
+    let first = answers.value(for: "ttys069") {
+        Thread.sleep(forTimeInterval: 0.3)
+        return ["ttys068"]
+    }
+    #expect(first == nil)  // nothing learned yet: the window is not read this pass
+    #expect(Date().timeIntervalSince(started) < 0.1)
+    try await Task.sleep(nanoseconds: 500_000_000)
+    #expect(answers.value(for: "ttys069") { ["never asked"] } == ["ttys068"])
+}
+
+// Astra sixth pass, P2: a registry over a given Claude home (tests) asks no live tmux.
+@Test func aRegistryOverAGivenHomeAsksNoLiveTmux() throws {
+    let fake = try FakeClaudeHome()
+    defer { fake.remove() }
+    let registry = AdapterRegistry.standard(claudeHome: fake.home, messagesDatabase: nil, codexHome: noCodex)
+    let adapters = registry.adapters.flatMap { $0.children }.compactMap { $0 as? AgentSessionAdapter }
+    #expect(!adapters.isEmpty)
+    #expect(adapters.allSatisfy { $0.tmuxClients("ttys069").isEmpty && !$0.discoversInBackground })
+}

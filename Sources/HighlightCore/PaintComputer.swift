@@ -214,17 +214,6 @@ public enum PaintComputer {
         app: NSRunningApplication, highlights: [Highlight], registry: AdapterRegistry, sessions: ClaudeSessionIndex,
         onScreen: Set<CGWindowID>? = nil, skipBusy: Bool = false
     ) -> Pass {
-        // One pass over the app is one read: what is asked about which session a window shows is
-        // shared by every window and highlight in it, and asked again next pass.
-        ReadScope.run {
-            computeOnce(app: app, highlights: highlights, registry: registry, sessions: sessions, onScreen: onScreen, skipBusy: skipBusy)
-        }
-    }
-
-    private static func computeOnce(
-        app: NSRunningApplication, highlights: [Highlight], registry: AdapterRegistry, sessions: ClaudeSessionIndex,
-        onScreen: Set<CGWindowID>?, skipBusy: Bool
-    ) -> Pass {
         let started = Date()
         let scan = WindowReader.readAll(
             app: app, onScreen: onScreen, skipBusy: skipBusy,

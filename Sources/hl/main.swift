@@ -90,7 +90,8 @@ let storePath = option("--db", in: arguments).map { URL(fileURLWithPath: $0) } ?
 if let index = arguments.firstIndex(of: "--db") {
     arguments.removeSubrange(index...min(index + 1, arguments.count - 1))
 }
-let registry = AdapterRegistry.standard()
+// One-shot: it asks tmux at once rather than learning in the background between reads.
+let registry = AdapterRegistry.standard(discoversInBackground: false)
 
 // Chrome starts a native messaging host with the extension's origin as its argument.
 if let origin = arguments.first, origin.hasPrefix("chrome-extension://") {
