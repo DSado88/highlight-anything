@@ -24,6 +24,9 @@ public struct GenericAdapter: HighlightAdapter {
             encoding: GenericLocator(bundleID: context.appBundleID, fileURL: file), url: file)
     }
 
+    /// Never painted (there is no `locate`), so no window need be read for it.
+    public func couldAppear(_ highlight: Highlight, inWindowTitled title: String, documentURL: String?) -> Bool { false }
+
     public func resolve(_ highlight: Highlight) -> ResolveAction {
         let locator = try? JSONDecoder().decode(GenericLocator.self, from: Data(highlight.locator.utf8))
         if let file = locator?.fileURL, let url = URL(string: file),

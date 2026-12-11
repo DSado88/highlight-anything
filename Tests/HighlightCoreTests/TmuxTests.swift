@@ -331,3 +331,36 @@ private func tmuxFixture(_ mapping: Mapping) throws -> (AdapterRegistry, Highlig
     #expect(!adapters.isEmpty)
     #expect(adapters.allSatisfy { $0.tmuxClients("ttys069").isEmpty && !$0.discoversInBackground })
 }
+
+// QA (2026-12-11, Astra): one chat resumed in a second terminal is registered twice, by two live
+// processes. Counting it as two sessions made every passage "ambiguous", so captures fell to the generic
+// adapter and were never painted. One conversation is one candidate, whatever runs it.
+@Test func aChatRunningInTwoTerminalsIsOneSession() throws {
+    let fake = try FakeClaudeHome()
+    defer { fake.remove() }
+    try fake.addSession(id: "sess-twice", cwd: "/tmp/project-twice", title: "Mapping keyboard shortcuts", messages: sampleMessages)
+    let second: [String: Any] = ["pid": Int(ProcessInfo.processInfo.processIdentifier), "sessionId": "sess-twice", "cwd": "/tmp/project-twice"]
+    try JSONSerialization.data(withJSONObject: second).write(to: fake.home.appendingPathComponent("sessions/99999.json"))
+    let registry = AdapterRegistry.standard(claudeHome: fake.home, messagesDatabase: nil, codexHome: noCodex)
+    let screen = renderForTerminal(sampleMessages[3].1, width: 400)
+    let quote = "The highlight lives in your database, and whether"
+    let range = try #require(screen.range(of: quote))
+    let highlight = try #require(
+        registry.capture(
+            CaptureContext(
+                quote: quote, prefix: String(screen[..<range.lowerBound].suffix(200)), suffix: String(screen[range.upperBound...].prefix(200)),
+                appBundleID: "com.mitchellh.ghostty", appName: "Ghostty", windowTitle: "✳ Mapping keyboard shortcuts",
+                documentURL: "file:///tmp/project-twice/")))
+    #expect(highlight.adapterID == "claude-code")
+    #expect(highlight.precision == .message)
+}
+
+// QA (2026-12-11, Astra): generic highlights are never painted, yet made every window be read.
+@Test func aHighlightThatIsNeverPaintedReadsNoWindows() {
+    let generic = Highlight(
+        id: "g", createdAt: Date(), quote: "words", prefix: "", suffix: "", appBundleID: "com.mitchellh.ghostty", appName: "Ghostty",
+        windowTitle: "anything", url: nil, adapterID: "generic", adapterVersion: 1, precision: .app,
+        locator: #"{"bundleID":"com.mitchellh.ghostty"}"#)
+    let registry = AdapterRegistry(adapters: [GenericAdapter()])
+    #expect(!registry.couldAppear([generic], inWindowTitled: "anything", documentURL: nil))
+}

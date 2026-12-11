@@ -201,6 +201,8 @@ public struct ClaudeSessionIndex: Sendable {
                 let pid = (object["pid"] as? NSNumber)?.int32Value
             else { continue }
             guard kill(pid, 0) == 0 || errno == EPERM else { continue }
+            // A chat resumed in a second terminal is registered by both processes: still one conversation.
+            if found.contains(where: { $0.sessionID == sessionID }) { continue }
             let cwd = object["cwd"] as? String
             guard let path = sessionFile(sessionID, workingDirectory: cwd) else { continue }
             found.append(
